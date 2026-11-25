@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,7 +10,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
+import { ActionButton } from '@/components/profile/ActionButton';
+import type { ActionTone } from '@/components/profile/ActionButton';
 
 type ConfirmButtonProps = {
   label: string;
@@ -18,7 +19,8 @@ type ConfirmButtonProps = {
   description: string;
   confirmLabel: string;
   cancelLabel?: string;
-  variant?: ComponentProps<typeof Button>['variant'];
+  tone?: ActionTone;
+  icon?: LucideIcon;
   className?: string;
   onConfirm: () => void;
 };
@@ -29,16 +31,17 @@ export const ConfirmButton = ({
   description,
   confirmLabel,
   cancelLabel = 'Not now',
-  variant = 'outline',
+  tone = 'neutral',
+  icon,
   className,
   onConfirm,
 }: ConfirmButtonProps) => {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant={variant} size="sm" className={className}>
+        <ActionButton tone={tone} icon={icon} className={className}>
           {label}
-        </Button>
+        </ActionButton>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>

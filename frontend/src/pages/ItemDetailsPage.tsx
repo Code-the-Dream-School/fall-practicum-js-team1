@@ -10,6 +10,7 @@ import {
   ImageOff,
   PackageCheck,
   Pencil,
+  RotateCcw,
   ShieldCheck,
   Sparkles,
   Tag,
@@ -21,6 +22,7 @@ import {
   createClaim,
   getItem,
   getMyClaims,
+  restoreItem,
 } from '@/api/client';
 import type { Claim, CreatedClaim, ItemShow } from '@/types';
 import ItemDetailsSkeleton from '@/components/ItemDetailsSkeleton';
@@ -142,6 +144,17 @@ export default function ItemDetailsPage() {
 
   const currentClaim =
     submittedClaim?.itemId === id ? submittedClaim : existingClaim;
+
+  const restoreMutation = useMutation({
+    mutationFn: () => restoreItem({ itemId: id! }),
+    onSuccess: () => {
+      toast.success('Item restored');
+      void queryClient.invalidateQueries({ queryKey: ['item', id] });
+      void queryClient.invalidateQueries({ queryKey: ['profile'] });
+      void queryClient.invalidateQueries({ queryKey: ['items'] });
+    },
+    onError: (error) => toast.error(error.message),
+  });
 
   const claimMutation = useMutation({
     mutationFn: () =>
@@ -274,13 +287,38 @@ export default function ItemDetailsPage() {
 
   const getAction = () => {
     if (isOwner) {
+      const isWithdrawn = item.status === 'withdrawn';
+
       return (
-        <Button asChild className={pillClass}>
-          <Link to={`/items/${item.id}/edit`}>
-            <Pencil className="size-4" aria-hidden="true" />
-            Edit item
-          </Link>
-        </Button>
+        <div className="space-y-3">
+          {isWithdrawn && (
+            <>
+              <p className="rounded-2xl bg-muted px-4 py-3 text-sm">
+                This item is withdrawn, so only you can see it. Restore it to
+                show it on the Home page again.
+              </p>
+              <Button
+                type="button"
+                className={pillClass}
+                disabled={restoreMutation.isPending}
+                onClick={() => restoreMutation.mutate()}
+              >
+                <RotateCcw className="size-4" aria-hidden="true" />
+                {restoreMutation.isPending ? 'Restoring…' : 'Restore item'}
+              </Button>
+            </>
+          )}
+          <Button
+            asChild
+            variant={isWithdrawn ? 'outline' : 'default'}
+            className={pillClass}
+          >
+            <Link to={`/items/${item.id}/edit`}>
+              <Pencil className="size-4" aria-hidden="true" />
+              Edit item
+            </Link>
+          </Button>
+        </div>
       );
     }
 

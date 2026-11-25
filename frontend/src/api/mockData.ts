@@ -254,9 +254,10 @@ export const getItems = (filters: ItemFilters = {}) => {
   };
 };
 
-export const findItem = (id: string) => {
+// a withdrawn item is hidden from everyone but its owner
+export const findItem = (id: string, viewer?: User) => {
   const item = items.find((i) => i.id === id);
-  if (!item || item.status === 'withdrawn') {
+  if (!item || (item.status === 'withdrawn' && item.ownerId !== viewer?.id)) {
     return undefined;
   }
   return makeFullItem(item);

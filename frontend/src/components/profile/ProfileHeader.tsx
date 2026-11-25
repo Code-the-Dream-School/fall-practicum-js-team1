@@ -8,7 +8,7 @@ export const ProfileHeader = ({ name }: ProfileHeaderProps) => {
   return (
     <div className="flex items-center gap-4">
       <span
-        className="flex size-16 shrink-0 items-center justify-center rounded-full bg-avatar text-xl font-semibold text-avatar-initials lg:size-20 lg:text-2xl"
+        className="flex size-16 shrink-0 items-center justify-center rounded-full bg-accent-coral/20 text-xl font-semibold ring-4 ring-accent-coral/40 lg:size-20 lg:text-2xl"
         aria-hidden="true"
       >
         {getInitials(name)}

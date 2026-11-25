@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import { ClaimRow } from '@/components/profile/ClaimRow';
-import { ProfileRowsSkeleton } from '@/components/profile/ProfileRow';
+import { ProfileRowsSkeleton, RowGroup } from '@/components/profile/ProfileRow';
 import { StatCards, StatCardsSkeleton } from '@/components/profile/StatCards';
 import type { ProfileClaim } from '@/components/profile/types';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -40,8 +40,18 @@ export const ClaimsSection = ({
     );
   }
 
+  const isActive = (claim: ProfileClaim) =>
+    claim.status === 'pending' || claim.status === 'approved';
+
+  const inProgress = claims.filter((claim) => isActive(claim));
+  const past = claims.filter((claim) => !isActive(claim));
+
+  const renderRow = (claim: ProfileClaim) => (
+    <ClaimRow key={claim.id} claim={claim} onCancel={onCancel} />
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <StatCards stats={stats} />
 
       {claims.length === 0 ? (
@@ -50,11 +60,22 @@ export const ClaimsSection = ({
           action={{ label: 'Browse items', onClick: onBrowse }}
         />
       ) : (
-        <ul className="space-y-3">
-          {claims.map((claim) => (
-            <ClaimRow key={claim.id} claim={claim} onCancel={onCancel} />
-          ))}
-        </ul>
+        <>
+          {inProgress.length > 0 && (
+            <RowGroup
+              title="In progress"
+              hint="Waiting for an answer, or ready to pick up."
+              count={inProgress.length}
+            >
+              {inProgress.map(renderRow)}
+            </RowGroup>
+          )}
+          {past.length > 0 && (
+            <RowGroup title="Past requests" count={past.length}>
+              {past.map(renderRow)}
+            </RowGroup>
+          )}
+        </>
       )}
     </div>
   );

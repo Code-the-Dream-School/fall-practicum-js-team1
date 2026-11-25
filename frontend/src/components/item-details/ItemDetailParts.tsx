@@ -8,15 +8,21 @@ import { cn } from '@/lib/utils';
 export const photoShapeClass =
   'overflow-hidden rounded-3xl bg-muted shadow-sm ring-1 ring-border';
 
+type PageBackdropVariant =
+  'circles' | 'blocks' | 'triangles' | 'arches' | 'hexagons';
+
+type PageBackdropProps = {
+  variant?: PageBackdropVariant;
+  className?: string;
+  children: ReactNode;
+};
+
+// Each variant is a set of decorative shapes drawn behind the page content
 export function PageBackdrop({
   variant = 'circles',
   className,
   children,
-}: {
-  variant?: 'circles' | 'blocks';
-  className?: string;
-  children: ReactNode;
-}) {
+}: PageBackdropProps) {
   return (
     <div
       className={cn(
@@ -24,7 +30,7 @@ export function PageBackdrop({
         className,
       )}
     >
-      {variant === 'circles' ? (
+      {variant === 'circles' && (
         <>
           <div
             aria-hidden="true"
@@ -43,7 +49,8 @@ export function PageBackdrop({
             className="absolute -bottom-10 left-1/3 size-28 rounded-full bg-accent-sage/20"
           />
         </>
-      ) : (
+      )}
+      {variant === 'blocks' && (
         <>
           <div
             aria-hidden="true"
@@ -60,6 +67,78 @@ export function PageBackdrop({
           <div
             aria-hidden="true"
             className="absolute bottom-24 left-1/4 size-24 rotate-45 rounded-3xl border-[14px] border-accent-sage/20"
+          />
+        </>
+      )}
+      {variant === 'triangles' && (
+        <>
+          <div
+            aria-hidden="true"
+            className="absolute top-16 -right-16 size-72 rotate-12 bg-accent-coral/15 rounded-triangle"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute top-1/2 -left-20 size-64 -rotate-[18deg] bg-accent-blue/15 rounded-triangle"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute -bottom-16 right-1/4 size-56 rotate-[200deg] bg-accent-sage/20 rounded-triangle"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute top-24 left-1/3 hidden size-24 -rotate-12 bg-accent-sun/25 md:block rounded-triangle"
+          />
+        </>
+      )}
+      {variant === 'arches' && (
+        <>
+          <div
+            aria-hidden="true"
+            className="absolute top-28 right-10 hidden h-40 w-80 rounded-t-full border-[24px] border-b-0 border-accent-coral/25 md:block"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute top-34 right-16 hidden h-34 w-68 rounded-t-full border-[24px] border-b-0 border-accent-sun/30 md:block"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute top-40 right-22 hidden h-28 w-56 rounded-t-full border-[24px] border-b-0 border-accent-blue/30 md:block"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute top-[26rem] -left-4 hidden h-48 w-24 rounded-t-full bg-accent-sage/25 md:block"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute top-[30rem] left-24 hidden h-32 w-20 rounded-t-full bg-accent-blue/20 lg:block"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute top-[44rem] -right-6 hidden h-56 w-28 rounded-t-full bg-accent-coral/20 md:block"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute top-[48rem] right-24 hidden h-36 w-20 rounded-t-full bg-accent-sun/20 lg:block"
+          />
+        </>
+      )}
+      {variant === 'hexagons' && (
+        <>
+          <div
+            aria-hidden="true"
+            className="absolute top-12 -left-16 size-64 bg-accent-sage/15 [clip-path:polygon(25%_5%,75%_5%,100%_50%,75%_95%,25%_95%,0%_50%)]"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute -top-8 right-12 size-40 bg-accent-sun/20 [clip-path:polygon(25%_5%,75%_5%,100%_50%,75%_95%,25%_95%,0%_50%)]"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute -right-24 bottom-16 size-80 bg-accent-blue/15 [clip-path:polygon(25%_5%,75%_5%,100%_50%,75%_95%,25%_95%,0%_50%)]"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute bottom-8 left-1/4 hidden size-32 bg-accent-coral/15 md:block [clip-path:polygon(25%_5%,75%_5%,100%_50%,75%_95%,25%_95%,0%_50%)]"
           />
         </>
       )}

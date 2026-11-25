@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react';
 import {
   CircleCheck,
   Clock,
+  Gift,
   HandHeart,
   Hourglass,
   Package,
@@ -24,6 +25,7 @@ import {
 } from '@/api/client';
 import { ClaimsSection } from '@/components/profile/ClaimsSection';
 import { DonationsSection } from '@/components/profile/DonationsSection';
+import { PageBackdrop } from '@/components/item-details/ItemDetailParts';
 import { ProfileHeader } from '@/components/profile/ProfileHeader';
 import { ProfileTabs } from '@/components/profile/ProfileTabs';
 import type { Decision } from '@/components/profile/types';
@@ -81,7 +83,11 @@ export default function ProfilePage() {
       const lists = await Promise.all(
         itemIds.map((id) => getItemClaims({ itemId: id })),
       );
-      return Object.fromEntries(itemIds.map((id, index) => [id, lists[index]]));
+      const byItem: Record<string, (typeof lists)[number]> = {};
+      itemIds.forEach((id, index) => {
+        byItem[id] = lists[index] ?? [];
+      });
+      return byItem;
     },
     enabled: itemIds.length > 0,
   });
@@ -147,11 +153,13 @@ export default function ProfilePage() {
     {
       value: 'donations',
       label: 'My donations',
+      icon: Gift,
       count: stats?.donations.posted ?? 0,
     },
     {
       value: 'claims',
       label: 'My claims',
+      icon: HandHeart,
       count: stats?.claims.requested ?? 0,
     },
   ];
@@ -200,46 +208,48 @@ export default function ProfilePage() {
     });
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-6 py-10 lg:py-14">
-      <ProfileHeader name={user.name} />
+    <PageBackdrop variant="triangles">
+      <div className="mx-auto max-w-6xl space-y-8 px-6 py-10 lg:py-14">
+        <ProfileHeader name={user.name} />
 
-      <ProfileTabs tabs={tabs} current={tab} onChange={handleTab} />
+        <ProfileTabs tabs={tabs} current={tab} onChange={handleTab} />
 
-      <div id="profile-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {tab === 'donations' ? (
-          <DonationsSection
-            stats={donationStats}
-            items={items as ComponentProps<typeof DonationsSection>['items']}
-            requests={
-              requests as ComponentProps<typeof DonationsSection>['requests']
-            }
-            requestsLoading={requestsLoading}
-            requestsError={requestsError}
-            isLoading={itemsLoading || statsLoading}
-            isError={itemsError || statsError}
-            onRetry={() => {
-              refetchItems();
-              refetchStats();
-              refetchRequests();
-            }}
-            onPostItem={() => navigate('/items/new')}
-            actions={donationActions}
-          />
-        ) : (
-          <ClaimsSection
-            stats={claimStats}
-            claims={claims as ComponentProps<typeof ClaimsSection>['claims']}
-            isLoading={claimsLoading || statsLoading}
-            isError={claimsError || statsError}
-            onRetry={() => {
-              refetchClaims();
-              refetchStats();
-            }}
-            onBrowse={() => navigate('/')}
-            onCancel={handleCancel}
-          />
-        )}
+        <div id="profile-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+          {tab === 'donations' ? (
+            <DonationsSection
+              stats={donationStats}
+              items={items as ComponentProps<typeof DonationsSection>['items']}
+              requests={
+                requests as ComponentProps<typeof DonationsSection>['requests']
+              }
+              requestsLoading={requestsLoading}
+              requestsError={requestsError}
+              isLoading={itemsLoading || statsLoading}
+              isError={itemsError || statsError}
+              onRetry={() => {
+                refetchItems();
+                refetchStats();
+                refetchRequests();
+              }}
+              onPostItem={() => navigate('/items/new')}
+              actions={donationActions}
+            />
+          ) : (
+            <ClaimsSection
+              stats={claimStats}
+              claims={claims as ComponentProps<typeof ClaimsSection>['claims']}
+              isLoading={claimsLoading || statsLoading}
+              isError={claimsError || statsError}
+              onRetry={() => {
+                refetchClaims();
+                refetchStats();
+              }}
+              onBrowse={() => navigate('/')}
+              onCancel={handleCancel}
+            />
+          )}
+        </div>
       </div>
-    </div>
+    </PageBackdrop>
   );
 }

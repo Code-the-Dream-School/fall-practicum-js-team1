@@ -16,13 +16,13 @@ export const AvatarStack = ({ names }: AvatarStackProps) => {
       {visible.map((name, index) => (
         <span
           key={`${name}-${index}`}
-          className="-ml-1.5 flex size-7 items-center justify-center rounded-full bg-avatar text-xs font-semibold text-avatar-initials ring-2 ring-section first:ml-0"
+          className="-ml-1.5 flex size-7 items-center justify-center rounded-full bg-accent-blue/30 text-xs font-semibold ring-2 ring-background first:ml-0"
         >
           {getInitials(name)}
         </span>
       ))}
       {hiddenCount > 0 && (
-        <span className="-ml-1.5 flex size-7 items-center justify-center rounded-full bg-background text-xs font-semibold ring-2 ring-section">
+        <span className="-ml-1.5 flex size-7 items-center justify-center rounded-full bg-card text-xs font-semibold ring-2 ring-background">
           +{hiddenCount}
         </span>
       )}

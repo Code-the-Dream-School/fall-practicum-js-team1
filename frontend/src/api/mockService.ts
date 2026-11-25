@@ -313,7 +313,10 @@ export const setupMock = (axiosInstance: AxiosInstance) => {
       return [NOT_FOUND, failure('No mock for GET ' + url)];
     }
 
-    const item = findItem(url.replace('/items/', ''));
+    const item = findItem(
+      url.replace('/items/', ''),
+      getSignedInUser() ?? undefined,
+    );
     if (!item) {
       return [NOT_FOUND, failure('Item not found')];
     }
