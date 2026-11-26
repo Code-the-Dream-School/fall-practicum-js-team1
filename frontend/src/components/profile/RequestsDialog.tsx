@@ -23,39 +23,17 @@ import {
 import { StatusChip } from '@/components/ui/StatusChip';
 import { getInitials } from '@/lib/getInitials';
 import { cn } from '@/lib/utils';
-import type { Decision, ItemRequest } from '@/components/profile/types';
-
-// the next step for the owner, shown only while the request is open. The list already shows the status
-const getNextStep = (status: ItemRequest['status']) => {
-  if (status === 'pending') {
-    return {
-      text: 'Approve or decline',
-      Icon: Clock,
-      className: 'bg-accent-blue/15 ring-accent-blue/40',
-    };
-  }
-  if (status === 'approved') {
-    return {
-      text: 'Arrange the pickup',
-      Icon: CircleCheck,
-      className: 'bg-accent-sage/15 ring-accent-sage/40',
-    };
-  }
-  return null;
-};
+import type {
+  ClaimStatus,
+  Decision,
+  ItemRequest,
+} from '@/components/profile/types';
 
 // approved first, then pending, then picked up, then the rest
-const getOrder = (status: ItemRequest['status']) => {
-  if (status === 'approved') {
-    return 0;
-  }
-  if (status === 'pending') {
-    return 1;
-  }
-  if (status === 'picked_up') {
-    return 2;
-  }
-  return 3;
+const order: Partial<Record<ClaimStatus, number>> = {
+  approved: 0,
+  pending: 1,
+  picked_up: 2,
 };
 
 type RequestsDialogProps = {
@@ -100,17 +78,19 @@ export const RequestsDialog = ({
   }, []);
 
   const sortedRequests = [...requests].sort(
-    (a, b) => getOrder(a.status) - getOrder(b.status),
+    (a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3),
   );
   // a phone starts on the list, a wide screen on the first request
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const firstRequest = sortedRequests[0];
   // looked up each time, so the status stays right after an approve or decline
   const selected =
     sortedRequests.find((request) => request.id === selectedId) ??
-    (isDesktop ? firstRequest : undefined);
+    (isDesktop ? sortedRequests[0] : undefined);
 
-  const nextStep = selected ? getNextStep(selected.status) : null;
+  const isPending = selected?.status === 'pending';
+  // the next-step bar shows only while the request is open. The list already shows the status
+  const isOpen = isPending || selected?.status === 'approved';
+  const StepIcon = isPending ? Clock : CircleCheck;
 
   const pendingCount = requests.filter(
     (request) => request.status === 'pending',
@@ -124,8 +104,18 @@ export const RequestsDialog = ({
     onOpenChange(isOpen);
   };
 
-  const isActive = (request: ItemRequest) =>
-    request.status === 'pending' || request.status === 'approved';
+  const closeButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      aria-label="Close"
+      className="size-10 shrink-0 rounded-full"
+      onClick={() => handleOpenChange(false)}
+    >
+      <X />
+    </Button>
+  );
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -154,16 +144,7 @@ export const RequestsDialog = ({
               , {pendingCount} waiting for your answer.
             </DialogDescription>
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Close"
-            className="size-10 shrink-0 rounded-full"
-            onClick={() => handleOpenChange(false)}
-          >
-            <X />
-          </Button>
+          {closeButton}
         </DialogHeader>
 
         <div className="flex min-h-0 flex-1">
@@ -222,7 +203,7 @@ export const RequestsDialog = ({
                     size="icon"
                     aria-label="Back to requests"
                     title="Back to requests"
-                    className="size-11 shrink-0 rounded-full md:hidden"
+                    className="size-11 shrink-0 rounded-full"
                     onClick={() => setSelectedId(null)}
                   >
                     <ArrowLeft />
@@ -236,39 +217,27 @@ export const RequestsDialog = ({
                       {itemTitle}
                     </p>
                   </div>
-                  {!nextStep && (
-                    <span className="md:hidden">
-                      <StatusChip kind="claim" status={selected.status} />
-                    </span>
+                  {!isOpen && (
+                    <StatusChip kind="claim" status={selected.status} />
                   )}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Close"
-                    className="size-10 shrink-0 rounded-full md:hidden"
-                    onClick={() => handleOpenChange(false)}
-                  >
-                    <X />
-                  </Button>
+                  {closeButton}
                 </div>
 
-                {nextStep && (
+                {isOpen && (
                   <div
                     className={cn(
                       'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-4 py-2.5 ring-1',
-                      nextStep.className,
+                      isPending
+                        ? 'bg-accent-blue/15 ring-accent-blue/40'
+                        : 'bg-accent-sage/15 ring-accent-sage/40',
                     )}
                   >
-                    <nextStep.Icon
-                      className="size-4 shrink-0"
-                      aria-hidden="true"
-                    />
+                    <StepIcon className="size-4 shrink-0" aria-hidden="true" />
                     <p className="flex-1 text-sm font-semibold">
-                      {nextStep.text}
+                      {isPending ? 'Approve or decline' : 'Arrange the pickup'}
                     </p>
 
-                    {selected.status === 'pending' && (
+                    {isPending ? (
                       <div className="flex gap-2">
                         {!hasApproved && (
                           <ActionButton
@@ -287,9 +256,7 @@ export const RequestsDialog = ({
                           Decline
                         </ActionButton>
                       </div>
-                    )}
-
-                    {selected.status === 'approved' && (
+                    ) : (
                       <ConfirmButton
                         label="Mark as no-show"
                         title="Mark as a no-show?"
@@ -307,7 +274,7 @@ export const RequestsDialog = ({
                   key={selected.id}
                   claimId={selected.id}
                   otherPersonName={selected.claimer.name}
-                  isClosed={!isActive(selected)}
+                  isClosed={!isOpen}
                   requestNote={{
                     body: selected.message,
                     createdAt: selected.createdAt,

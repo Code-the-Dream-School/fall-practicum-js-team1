@@ -1,5 +1,4 @@
 import type { ComponentProps } from 'react';
-import type { LucideIcon } from 'lucide-react';
 import { DonationRow } from '@/components/profile/DonationRow';
 import { ProfileRowsSkeleton, RowGroup } from '@/components/profile/ProfileRow';
 import { StatCards, StatCardsSkeleton } from '@/components/profile/StatCards';
@@ -11,7 +10,7 @@ import type { ItemCard } from '@/components/ui/ItemCard';
 type Item = ComponentProps<typeof ItemCard>['item'];
 
 type DonationsSectionProps = {
-  stats: { label: string; value: number; icon: LucideIcon }[];
+  stats: ComponentProps<typeof StatCards>['stats'];
   items: Item[];
   requests: Record<string, ItemRequest[]>;
   requestsLoading: boolean;
@@ -53,28 +52,40 @@ export const DonationsSection = ({
   const isOpen = (item: Item) =>
     item.status === 'available' || item.status === 'reserved';
 
-  const needsAnswer = (item: Item) => {
-    const itemRequests = requests[item.id] ?? [];
-    return (
-      isOpen(item) &&
-      itemRequests.some((request) => request.status === 'pending')
-    );
-  };
+  const needsAnswer = (item: Item) =>
+    isOpen(item) &&
+    (requests[item.id] ?? []).some((request) => request.status === 'pending');
 
-  const waiting = items.filter((item) => needsAnswer(item));
-  const onHomePage = items.filter((item) => isOpen(item) && !needsAnswer(item));
-  const finished = items.filter((item) => !isOpen(item));
+  const renderRows = (list: Item[]) =>
+    list.map((item) => (
+      <DonationRow
+        key={item.id}
+        item={item}
+        requests={requests[item.id] ?? []}
+        requestsLoading={requestsLoading}
+        requestsFailed={requestsError}
+        actions={actions}
+      />
+    ));
 
-  const renderRow = (item: Item) => (
-    <DonationRow
-      key={item.id}
-      item={item}
-      requests={requests[item.id] ?? []}
-      requestsLoading={requestsLoading}
-      requestsFailed={requestsError}
-      actions={actions}
-    />
-  );
+  const groups = [
+    {
+      title: 'Waiting for your answer',
+      hint: 'Someone asked for these.',
+      rows: renderRows(items.filter(needsAnswer)),
+    },
+    {
+      title: 'On the Home page',
+      rows: renderRows(
+        items.filter((item) => isOpen(item) && !needsAnswer(item)),
+      ),
+    },
+    {
+      title: 'Finished',
+      hint: 'Picked up or withdrawn.',
+      rows: renderRows(items.filter((item) => !isOpen(item))),
+    },
+  ];
 
   return (
     <div className="space-y-8">
@@ -86,31 +97,13 @@ export const DonationsSection = ({
           action={{ label: 'Post an item', onClick: onPostItem }}
         />
       ) : (
-        <>
-          {waiting.length > 0 && (
-            <RowGroup
-              title="Waiting for your answer"
-              hint="Someone asked for these."
-              count={waiting.length}
-            >
-              {waiting.map(renderRow)}
+        groups
+          .filter(({ rows }) => rows.length > 0)
+          .map(({ title, hint, rows }) => (
+            <RowGroup key={title} title={title} hint={hint} count={rows.length}>
+              {rows}
             </RowGroup>
-          )}
-          {onHomePage.length > 0 && (
-            <RowGroup title="On the Home page" count={onHomePage.length}>
-              {onHomePage.map(renderRow)}
-            </RowGroup>
-          )}
-          {finished.length > 0 && (
-            <RowGroup
-              title="Finished"
-              hint="Picked up or withdrawn."
-              count={finished.length}
-            >
-              {finished.map(renderRow)}
-            </RowGroup>
-          )}
-        </>
+          ))
       )}
     </div>
   );

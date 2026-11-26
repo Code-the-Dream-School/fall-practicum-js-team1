@@ -32,9 +32,6 @@ import type { Decision } from '@/components/profile/types';
 import { useMessageListSocket } from '@/components/messages/useMessageSocket';
 import { useAuthStore } from '@/store/authStore';
 
-// one profile action and the message for the toast
-type ProfileAction = { run: () => unknown; message: string };
-
 export default function ProfilePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -94,7 +91,7 @@ export default function ProfilePage() {
 
   // runs one of the actions, shows a toast, then every profile query reads again
   const { mutate: runAction } = useMutation({
-    mutationFn: async (action: ProfileAction) => {
+    mutationFn: async (action: { run: () => unknown; message: string }) => {
       await action.run();
       return action.message;
     },
@@ -170,42 +167,25 @@ export default function ProfilePage() {
     });
   };
 
+  const act = (run: () => unknown, message: string) =>
+    runAction({ run, message });
+
   // everything the owner can do with their items and the requests on them
   const donationActions = {
     onDecision: (claimId: string, decision: Decision) =>
-      runAction({
-        run: () => updateClaim({ claimId, status: decision }),
-        message:
-          decision === 'approved' ? 'Request approved' : 'Request declined',
-      }),
+      act(
+        () => updateClaim({ claimId, status: decision }),
+        decision === 'approved' ? 'Request approved' : 'Request declined',
+      ),
     onPickedUp: (itemId: string) =>
-      runAction({
-        run: () => updateClaimPickedUp({ itemId }),
-        message: 'Marked as picked up',
-      }),
+      act(() => updateClaimPickedUp({ itemId }), 'Marked as picked up'),
     onNoShow: (claimId: string) =>
-      runAction({
-        run: () => updateClaimNoShow({ claimId }),
-        message: 'Marked as no-show',
-      }),
+      act(() => updateClaimNoShow({ claimId }), 'Marked as no-show'),
     onWithdraw: (itemId: string) =>
-      runAction({
-        run: () => withdrawItem({ itemId }),
-        message: 'Item withdrawn',
-      }),
+      act(() => withdrawItem({ itemId }), 'Item withdrawn'),
     onRestore: (itemId: string) =>
-      runAction({
-        run: () => restoreItem({ itemId }),
-        message: 'Item restored',
-      }),
+      act(() => restoreItem({ itemId }), 'Item restored'),
   };
-
-  // the person who asked for an item changes their mind
-  const handleCancel = (claimId: string) =>
-    runAction({
-      run: () => cancelClaim({ claimId }),
-      message: 'Request cancelled',
-    });
 
   return (
     <PageBackdrop variant="triangles">
@@ -245,7 +225,9 @@ export default function ProfilePage() {
                 refetchStats();
               }}
               onBrowse={() => navigate('/')}
-              onCancel={handleCancel}
+              onCancel={(claimId) =>
+                act(() => cancelClaim({ claimId }), 'Request cancelled')
+              }
             />
           )}
         </div>

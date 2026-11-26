@@ -43,12 +43,22 @@ export const ClaimsSection = ({
   const isActive = (claim: ProfileClaim) =>
     claim.status === 'pending' || claim.status === 'approved';
 
-  const inProgress = claims.filter((claim) => isActive(claim));
-  const past = claims.filter((claim) => !isActive(claim));
+  const renderRows = (list: ProfileClaim[]) =>
+    list.map((claim) => (
+      <ClaimRow key={claim.id} claim={claim} onCancel={onCancel} />
+    ));
 
-  const renderRow = (claim: ProfileClaim) => (
-    <ClaimRow key={claim.id} claim={claim} onCancel={onCancel} />
-  );
+  const groups = [
+    {
+      title: 'In progress',
+      hint: 'Waiting for an answer, or ready to pick up.',
+      rows: renderRows(claims.filter(isActive)),
+    },
+    {
+      title: 'Past requests',
+      rows: renderRows(claims.filter((claim) => !isActive(claim))),
+    },
+  ];
 
   return (
     <div className="space-y-8">
@@ -60,22 +70,13 @@ export const ClaimsSection = ({
           action={{ label: 'Browse items', onClick: onBrowse }}
         />
       ) : (
-        <>
-          {inProgress.length > 0 && (
-            <RowGroup
-              title="In progress"
-              hint="Waiting for an answer, or ready to pick up."
-              count={inProgress.length}
-            >
-              {inProgress.map(renderRow)}
+        groups
+          .filter(({ rows }) => rows.length > 0)
+          .map(({ title, hint, rows }) => (
+            <RowGroup key={title} title={title} hint={hint} count={rows.length}>
+              {rows}
             </RowGroup>
-          )}
-          {past.length > 0 && (
-            <RowGroup title="Past requests" count={past.length}>
-              {past.map(renderRow)}
-            </RowGroup>
-          )}
-        </>
+          ))
       )}
     </div>
   );

@@ -99,17 +99,19 @@ export const MessageThread = ({
   }, [messages.length, isSending]);
 
   // the request note is shown first, like a message from the person who asked
-  const allMessages = [...messages];
-  if (requestNote?.body) {
-    allMessages.unshift({
-      id: REQUEST_NOTE_ID,
-      claimId,
-      senderId: REQUEST_NOTE_ID,
-      body: requestNote.body,
-      readAt: null,
-      createdAt: requestNote.createdAt,
-    });
-  }
+  const allMessages = requestNote?.body
+    ? [
+        {
+          id: REQUEST_NOTE_ID,
+          claimId,
+          senderId: REQUEST_NOTE_ID,
+          body: requestNote.body,
+          readAt: null,
+          createdAt: requestNote.createdAt,
+        },
+        ...messages,
+      ]
+    : messages;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -148,22 +150,13 @@ export const MessageThread = ({
 
         {allMessages.map((message, index) => {
           const previous = allMessages[index - 1];
-          const isMine = message.senderId === user?.id;
           const startsDay =
             !previous ||
             getDayKey(previous.createdAt) !== getDayKey(message.createdAt);
           const isFirstInGroup =
             startsDay || previous.senderId !== message.senderId;
 
-          let caption: string | undefined;
-          if (message.id === REQUEST_NOTE_ID) {
-            caption = 'Request note';
-          }
-
-          let receipt: string | undefined;
-          if (message.id === newestMineId) {
-            receipt = message.readAt ? 'Read' : 'Sent';
-          }
+          const readStatus = message.readAt ? 'Read' : 'Sent';
 
           return (
             <div key={message.id}>
@@ -176,10 +169,12 @@ export const MessageThread = ({
               )}
               <MessageBubble
                 message={message}
-                isMine={isMine}
+                isMine={message.senderId === user?.id}
                 isFirstInGroup={isFirstInGroup}
-                caption={caption}
-                receipt={receipt}
+                caption={
+                  message.id === REQUEST_NOTE_ID ? 'Request note' : undefined
+                }
+                receipt={message.id === newestMineId ? readStatus : undefined}
               />
             </div>
           );
