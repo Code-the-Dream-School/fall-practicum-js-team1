@@ -528,6 +528,26 @@ export const createClaim = (user: User, itemId: string, message = '') => {
   };
 };
 
+export const getMyRequests = (user: User) => {
+  const myItemIds = items
+    .filter((item) => item.ownerId === user.id)
+    .map((item) => item.id);
+  return myItemIds.flatMap((itemId) => getItemClaims(itemId));
+};
+
+export const getUnreadCounts = (user: User) => {
+  const counts: Record<string, number> = {};
+  messages.forEach((message) => {
+    const claim = claims.find((c) => c.id === message.claimId);
+    const item = items.find((i) => i.id === claim?.itemId);
+    const isMine = claim?.claimerId === user.id || item?.ownerId === user.id;
+    if (isMine && message.senderId !== user.id && message.readAt === null) {
+      counts[message.claimId] = (counts[message.claimId] ?? 0) + 1;
+    }
+  });
+  return counts;
+};
+
 export const getItemClaims = (itemId: string) => {
   return claims
     .filter((claim) => claim.itemId === itemId)

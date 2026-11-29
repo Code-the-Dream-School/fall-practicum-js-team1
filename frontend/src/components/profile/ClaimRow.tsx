@@ -19,7 +19,7 @@ export const ClaimRow = ({ claim, onCancel }: ClaimRowProps) => {
   const { item, pickup } = claim;
   const ownerName = item.owner.name;
   const [messageOpen, setMessageOpen] = useState(false);
-  const unreadCount = useUnreadMessages([claim.id])[claim.id] ?? 0;
+  const unreadCount = useUnreadMessages()[claim.id] ?? 0;
 
   // only a pending or approved request can still be cancelled or talked about
   const isActive = claim.status === 'pending' || claim.status === 'approved';

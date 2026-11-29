@@ -22,8 +22,10 @@ import {
   getItems,
   getMyClaims,
   getMyItems,
+  getMyRequests,
   getMyStats,
   getSignedInUser,
+  getUnreadCounts,
   getUploadSignature,
   markClaimMessagesRead,
   markNoShow,
@@ -190,6 +192,12 @@ export const setupMock = (axiosInstance: AxiosInstance) => {
     }),
   );
 
+  mock.onGet('/profile/requests').reply(
+    forSignedInUser((user) => {
+      return [OK, success(getMyRequests(user))];
+    }),
+  );
+
   mock.onGet('/profile/stats').reply(
     forSignedInUser((user) => {
       return [OK, success(getMyStats(user))];
@@ -278,6 +286,12 @@ export const setupMock = (axiosInstance: AxiosInstance) => {
   );
 
   // messages
+
+  mock.onGet('/claims/unread-counts').reply(
+    forSignedInUser((user) => {
+      return [OK, success(getUnreadCounts(user))];
+    }),
+  );
 
   mock.onGet(/\/claims\/[^/]+\/messages$/).reply(
     forSignedInUser((user, config) => {

@@ -13,9 +13,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   cancelClaim,
-  getItemClaims,
   getMyClaims,
   getMyItems,
+  getMyRequests,
   getMyStats,
   restoreItem,
   updateClaim,
@@ -67,26 +67,17 @@ export default function ProfilePage() {
     queryFn: () => getMyClaims(),
   });
 
-  // who requested each of my items, the ids are in the key so a new item fetches again
-  const itemIds = items.map((item) => item.id);
+  // every request on my items comes in one call, then each item takes its own
   const {
-    data: requests = {},
+    data: allRequests = [],
     isLoading: requestsLoading,
     isError: requestsError,
     refetch: refetchRequests,
-  } = useQuery({
-    queryKey: ['profile', 'requests', itemIds],
-    queryFn: async () => {
-      const lists = await Promise.all(
-        itemIds.map((id) => getItemClaims({ itemId: id })),
-      );
-      const byItem: Record<string, (typeof lists)[number]> = {};
-      itemIds.forEach((id, index) => {
-        byItem[id] = lists[index] ?? [];
-      });
-      return byItem;
-    },
-    enabled: itemIds.length > 0,
+  } = useQuery({ queryKey: ['profile', 'requests'], queryFn: getMyRequests });
+
+  const requests: Record<string, typeof allRequests> = {};
+  allRequests.forEach((request) => {
+    requests[request.itemId] = [...(requests[request.itemId] ?? []), request];
   });
 
   // runs one of the actions, shows a toast, then every profile query reads again

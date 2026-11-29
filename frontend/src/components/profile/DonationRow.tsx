@@ -53,10 +53,10 @@ export const DonationRow = ({
   actions,
 }: DonationRowProps) => {
   const [isOpen, setIsOpen] = useState(false);
-  const unreadByClaim = useUnreadMessages(
-    requests.map((request) => request.id),
+  const unreadByClaim = useUnreadMessages();
+  const hasUnread = requests.some(
+    (request) => (unreadByClaim[request.id] ?? 0) > 0,
   );
-  const hasUnread = Object.values(unreadByClaim).some((count) => count > 0);
 
   const approved = requests.find((request) => request.status === 'approved');
   const pickedUp = requests.find((request) => request.status === 'picked_up');

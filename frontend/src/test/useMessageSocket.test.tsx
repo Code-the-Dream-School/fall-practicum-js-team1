@@ -10,6 +10,12 @@ const fakeSocket = {
   on: vi.fn((event: string, handler: Handler) => {
     handlers[event] = handler;
   }),
+  // the manager reports a reconnect, its handlers are kept under their own name
+  io: {
+    on: vi.fn((event: string, handler: Handler) => {
+      handlers['manager-' + event] = handler;
+    }),
+  },
   emit: vi.fn(),
   disconnect: vi.fn(),
 };
@@ -69,10 +75,21 @@ describe('useMessageSocket', () => {
 
     handlers['messages-changed']?.();
 
-    expect(invalidate).toHaveBeenCalledTimes(1);
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: ['messages', CLAIM_ID],
     });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['unread-counts'] });
+  });
+
+  test('reads the messages again after the connection comes back', () => {
+    const { invalidate } = setup();
+
+    handlers['manager-reconnect']?.();
+
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: ['messages', CLAIM_ID],
+    });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['unread-counts'] });
   });
 
   test('disconnects when the thread closes', () => {
@@ -116,6 +133,7 @@ describe('useMessageListSocket', () => {
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: ['messages', CLAIM_ID],
     });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['unread-counts'] });
   });
 
   test('ignores an update without a claim id', () => {

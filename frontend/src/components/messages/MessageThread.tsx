@@ -10,9 +10,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useRestoreScroll } from '@/components/messages/useRestoreScroll';
 import { useVisualViewport } from '@/components/messages/useVisualViewport';
 import { useAuthStore } from '@/store/authStore';
-import { POLL_INTERVAL_MS } from '@/components/messages/pollInterval';
 import {
   messagesKey,
+  unreadCountsKey,
   useMessageSocket,
 } from '@/components/messages/useMessageSocket';
 
@@ -57,14 +57,14 @@ export const MessageThread = ({
   } = useQuery({
     queryKey,
     queryFn: () => getMessages({ claimId }),
-    // the socket tells us about new messages, this slow poll only covers a lost connection
-    refetchInterval: isClosed ? false : POLL_INTERVAL_MS,
-    refetchIntervalInBackground: false,
   });
 
   const { mutate: markRead } = useMutation({
     mutationFn: () => readMessage({ claimId }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({ queryKey: unreadCountsKey });
+    },
   });
 
   const hasUnread = messages.some(

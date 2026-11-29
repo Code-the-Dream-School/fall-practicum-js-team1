@@ -460,6 +460,16 @@ export const getMyClaims = async (status?: string): Promise<Claim[]> => {
   }
 };
 
+// every request on every item of mine, in one call
+export const getMyRequests = async (): Promise<ItemClaim[]> => {
+  try {
+    const resp = await axios.get('/profile/requests');
+    return resp.data.data;
+  } catch (error) {
+    throw toError(error);
+  }
+};
+
 export const getMyStats = async (): Promise<ProfileStats> => {
   try {
     const resp = await axios.get('/profile/stats');
@@ -497,6 +507,16 @@ export const getMessages = async ({
 }: GetMessageParams): Promise<Message[]> => {
   try {
     const resp = await axios.get(`/claims/${claimId}/messages`);
+    return resp.data.data;
+  } catch (error) {
+    throw toError(error);
+  }
+};
+
+// how many unread messages each of my claims has, by claim id
+export const getUnreadCounts = async (): Promise<Record<string, number>> => {
+  try {
+    const resp = await axios.get('/claims/unread-counts');
     return resp.data.data;
   } catch (error) {
     throw toError(error);

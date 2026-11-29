@@ -8,6 +8,9 @@ const CHANGED_EVENT = 'messages-changed';
 
 export const messagesKey = (claimId: string) => ['messages', claimId] as const;
 
+// the unread counts of all my claims, read in one request
+export const unreadCountsKey = ['unread-counts'] as const;
+
 const isMockMode = USE_MOCKS;
 
 export const useMessageSocket = (claimId: string, enabled: boolean) => {
@@ -26,6 +29,13 @@ export const useMessageSocket = (claimId: string, enabled: boolean) => {
 
     socket.on(CHANGED_EVENT, () => {
       void queryClient.invalidateQueries({ queryKey: messagesKey(claimId) });
+      void queryClient.invalidateQueries({ queryKey: unreadCountsKey });
+    });
+
+    // messages sent while the connection was down never came through the socket, so read them again
+    socket.io.on('reconnect', () => {
+      void queryClient.invalidateQueries({ queryKey: messagesKey(claimId) });
+      void queryClient.invalidateQueries({ queryKey: unreadCountsKey });
     });
 
     return () => {
@@ -51,7 +61,13 @@ export const useMessageListSocket = () => {
     socket.on(CHANGED_EVENT, (claimId: unknown) => {
       if (typeof claimId === 'string') {
         void queryClient.invalidateQueries({ queryKey: messagesKey(claimId) });
+        void queryClient.invalidateQueries({ queryKey: unreadCountsKey });
       }
+    });
+
+    socket.io.on('reconnect', () => {
+      void queryClient.invalidateQueries({ queryKey: ['messages'] });
+      void queryClient.invalidateQueries({ queryKey: unreadCountsKey });
     });
 
     return () => {
