@@ -9,7 +9,13 @@ export const photoShapeClass =
   'overflow-hidden rounded-3xl bg-muted shadow-sm ring-1 ring-border';
 
 type PageBackdropVariant =
-  'circles' | 'blocks' | 'triangles' | 'arches' | 'hexagons';
+  | 'circles'
+  | 'blocks'
+  | 'triangles'
+  | 'arches'
+  | 'hexagons'
+  | 'leaves'
+  | 'diamonds';
 
 type PageBackdropProps = {
   variant?: PageBackdropVariant;
@@ -50,6 +56,18 @@ const backdropShapes: Record<PageBackdropVariant, string[]> = {
     'absolute -top-8 right-12 size-40 bg-accent-sun/20 [clip-path:polygon(25%_5%,75%_5%,100%_50%,75%_95%,25%_95%,0%_50%)]',
     'absolute -right-24 bottom-16 size-80 bg-accent-blue/15 [clip-path:polygon(25%_5%,75%_5%,100%_50%,75%_95%,25%_95%,0%_50%)]',
     'absolute bottom-8 left-1/4 hidden size-32 bg-accent-coral/15 md:block [clip-path:polygon(25%_5%,75%_5%,100%_50%,75%_95%,25%_95%,0%_50%)]',
+  ],
+  leaves: [
+    'absolute -top-10 -right-10 size-60 rotate-12 rounded-tl-xl rounded-tr-full rounded-br-xl rounded-bl-full bg-accent-sage/20',
+    'absolute top-1/3 -left-14 size-48 -rotate-12 rounded-tl-xl rounded-tr-full rounded-br-xl rounded-bl-full bg-accent-coral/15',
+    'absolute right-12 bottom-14 size-64 rotate-[20deg] rounded-tl-xl rounded-tr-full rounded-br-xl rounded-bl-full bg-accent-blue/15',
+    'absolute bottom-10 left-1/4 hidden size-24 -rotate-6 rounded-tl-xl rounded-tr-full rounded-br-xl rounded-bl-full bg-accent-sun/25 md:block',
+  ],
+  diamonds: [
+    'absolute -top-12 -right-12 size-52 rotate-45 rounded-xl bg-accent-sun/20',
+    'absolute top-1/3 -left-16 size-44 rotate-45 rounded-xl bg-accent-blue/15',
+    'absolute -right-8 bottom-20 size-60 rotate-45 rounded-xl bg-accent-coral/15',
+    'absolute bottom-8 left-1/4 hidden size-24 rotate-45 rounded-lg bg-accent-sage/25 md:block',
   ],
 };
 
