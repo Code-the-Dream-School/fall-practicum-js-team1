@@ -25,6 +25,7 @@ vi.mock('socket.io-client', () => ({ io }));
 
 // the tests must not depend on the local .env or on the CI environment
 vi.mock('@/api/config', () => ({ USE_MOCKS: false }));
+vi.mock('@/api/client', () => ({ getSocketToken: vi.fn() }));
 vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:3000');
 
 const { useMessageSocket, useMessageListSocket } =
@@ -55,9 +56,27 @@ describe('useMessageSocket', () => {
     setup();
 
     expect(io).toHaveBeenCalledTimes(1);
-    expect(io).toHaveBeenCalledWith('http://localhost:3000', {
-      withCredentials: true,
-    });
+    expect(io).toHaveBeenCalledWith(
+      'http://localhost:3000',
+      expect.objectContaining({ withCredentials: true }),
+    );
+  });
+
+  test('asks for a fresh socket key each time it connects', async () => {
+    const { getSocketToken } = await import('@/api/client');
+    vi.mocked(getSocketToken).mockResolvedValue('key-1');
+    setup();
+
+    const call = io.mock.calls[0] as unknown as [
+      string,
+      { auth: (give: (data: object) => void) => void },
+    ];
+    const options = call[1];
+    const give = vi.fn();
+    options.auth(give);
+    await vi.waitFor(() =>
+      expect(give).toHaveBeenCalledWith({ token: 'key-1' }),
+    );
   });
 
   test('joins the claim room on every connect, including a reconnect', () => {

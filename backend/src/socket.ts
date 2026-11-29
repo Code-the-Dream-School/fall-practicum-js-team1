@@ -16,22 +16,35 @@ let io: Server | undefined;
 const roomOf = (claimId: string) => `claim:${claimId}`;
 const userRoomOf = (userId: string) => `user:${userId}`;
 
-const getUserIdFromCookie = (cookieHeader: string | undefined) => {
-  const token = parse(cookieHeader ?? '')['jwt'];
+const getUserIdFromToken = (token: unknown, purpose?: string) => {
   const secret = process.env.JWT_SECRET;
 
-  if (!token || !secret) {
+  if (typeof token !== 'string' || !secret) {
     return undefined;
   }
 
   try {
     const payload = jwt.verify(token, secret);
-    const id = typeof payload === 'object' ? payload['id'] : undefined;
+
+    if (typeof payload !== 'object') {
+      return undefined;
+    }
+    // a key made for the socket must say so, so the long login token is not accepted here
+    if (purpose && payload['purpose'] !== purpose) {
+      return undefined;
+    }
+
+    const id = payload['id'];
     return typeof id === 'string' ? id : undefined;
   } catch {
     return undefined;
   }
 };
+
+// the same site sends the login cookie, a different site sends the short-lived key
+const getUserId = (cookieHeader: string | undefined, authToken: unknown) =>
+  getUserIdFromToken(parse(cookieHeader ?? '')['jwt']) ??
+  getUserIdFromToken(authToken, 'socket');
 
 export const initSocket = (httpServer: HttpServer): Server => {
   io = new Server(httpServer, {
@@ -42,7 +55,10 @@ export const initSocket = (httpServer: HttpServer): Server => {
   });
 
   io.use((socket, next) => {
-    const userId = getUserIdFromCookie(socket.request.headers.cookie);
+    const userId = getUserId(
+      socket.request.headers.cookie,
+      socket.handshake.auth['token'],
+    );
 
     if (!userId) {
       return next(new Error('Please sign in'));

@@ -749,6 +749,18 @@ The item must be `reserved`. In one transaction, the approved claim becomes `pic
 | 404  | Item not found                 |
 | 409  | The item is not reserved       |
 
+### Socket Token
+
+`GET /api/users/socket-token` | Access: Signed in
+
+A key that lasts one minute, for opening the websocket when the page and the server are on different sites and the browser does not send the login cookie. Send it as `auth: { token }` when connecting. The websocket accepts either the login cookie or this key.
+
+**Success response (200 OK)**
+
+```json
+{ "success": true, "data": { "token": "eyJhbGciOi..." } }
+```
+
 ### Profile Endpoints
 
 #### Get My Items
