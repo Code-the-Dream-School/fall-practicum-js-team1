@@ -19,7 +19,6 @@ type ProfileRowProps = {
   details?: ReactNode;
   // greyed out, but the link and the buttons to restore it still work
   muted?: boolean;
-  // outlines the row when the person needs to do something here
   attention?: boolean;
 };
 
@@ -121,7 +120,6 @@ type RowGroupProps = {
   children: ReactNode;
 };
 
-// a heading with the number of rows under it, so a long list is easy to scan
 export const RowGroup = ({ title, hint, count, children }: RowGroupProps) => (
   <section className="space-y-3">
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">

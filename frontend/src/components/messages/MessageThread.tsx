@@ -98,7 +98,6 @@ export const MessageThread = ({
     bottomRef.current?.scrollIntoView({ block: 'end' });
   }, [messages.length, isSending]);
 
-  // the request note is shown first, like a message from the person who asked
   const allMessages = requestNote?.body
     ? [
         {

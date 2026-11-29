@@ -9,15 +9,12 @@ const timeFormat = new Intl.DateTimeFormat('en-US', {
 type MessageBubbleProps = {
   message: Message;
   isMine: boolean;
-  // the first message of a run from one person shows the time
   isFirstInGroup?: boolean;
-  // a small label above the first message, like "Request note"
   caption?: string;
   // "Read" or "Sent", shown under your newest message
   receipt?: string;
 };
 
-// left is them, right is you, so there is no need for names or avatars
 export const MessageBubble = ({
   message,
   isMine,

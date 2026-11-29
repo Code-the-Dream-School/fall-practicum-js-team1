@@ -118,7 +118,6 @@ export const DonationRow = ({
     return null;
   };
 
-  // the whole panel is the button
   const requestsButton = (
     names: string[],
     text: string,

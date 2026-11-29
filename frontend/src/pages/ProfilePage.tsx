@@ -67,7 +67,6 @@ export default function ProfilePage() {
     queryFn: () => getMyClaims(),
   });
 
-  // every request on my items comes in one call, then each item takes its own
   const {
     data: allRequests = [],
     isLoading: requestsLoading,

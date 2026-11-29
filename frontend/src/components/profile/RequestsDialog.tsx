@@ -29,7 +29,6 @@ import type {
   ItemRequest,
 } from '@/components/profile/types';
 
-// approved first, then pending, then picked up, then the rest
 const order: Partial<Record<ClaimStatus, number>> = {
   approved: 0,
   pending: 1,
@@ -68,7 +67,6 @@ export const RequestsDialog = ({
   onNoShow,
   unreadByClaim,
 }: RequestsDialogProps) => {
-  // on a wide screen the list and the conversation sit side by side, on a phone they take turns
   const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 768);
 
   useEffect(() => {
@@ -80,7 +78,6 @@ export const RequestsDialog = ({
   const sortedRequests = [...requests].sort(
     (a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3),
   );
-  // a phone starts on the list, a wide screen on the first request
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // looked up each time, so the status stays right after an approve or decline
   const selected =
@@ -120,7 +117,6 @@ export const RequestsDialog = ({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        // the header has its own Close button
         showCloseButton={false}
         // focus the dialog itself, so the first button does not open with a focus ring
         onOpenAutoFocus={(e) => {
