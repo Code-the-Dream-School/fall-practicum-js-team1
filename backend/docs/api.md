@@ -782,6 +782,33 @@ The signed-in user's own items, newest first, in the same short shape as the ite
 }
 ```
 
+#### Get My Requests
+
+`GET /api/profile/requests` | Access: Signed in
+
+Every request on every item the signed-in user owns, newest first. The profile page uses this one call instead of asking item by item.
+
+**Success response (200 OK)**
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+      "itemId": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "pending",
+      "message": "We would love this stroller.",
+      "createdAt": "2026-11-01T10:00:00.000Z",
+      "claimer": {
+        "id": "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+        "name": "Sam Lee"
+      }
+    }
+  ]
+}
+```
+
 #### Get My Claims
 
 `GET /api/profile/claims` | Access: Signed in
@@ -975,6 +1002,23 @@ The messages of one claim, oldest first, so the thread reads from top to bottom.
 | 400  | Invalid claim ID                              |
 | 403  | The user is not the item owner or the claimer |
 | 404  | Claim not found                               |
+
+#### Get Unread Counts
+
+`GET /api/claims/unread-counts` | Access: Signed in
+
+How many unread messages the other person sent, for every claim the user is part of (as owner or claimer). Claims with no unread messages are left out. The profile page uses this one call instead of reading each conversation.
+
+**Success response (200 OK)**
+
+```json
+{
+  "success": true,
+  "data": {
+    "7c9e6679-7425-40de-944b-e07fc1f90ae7": 2
+  }
+}
+```
 
 #### Mark Messages as Read
 

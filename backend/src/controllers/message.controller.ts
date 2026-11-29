@@ -134,3 +134,30 @@ export const markMessagesRead = async (
     .status(StatusCodes.OK)
     .json({ success: true, data: { updatedCount: count } });
 };
+
+// One request for every unread count, so the page does not ask claim by claim
+export const getUnreadCounts = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  const userId = getUserId(req);
+
+  const groups = await prisma.claimMessage.groupBy({
+    by: ['claimId'],
+    where: {
+      senderId: { not: userId },
+      readAt: null,
+      deletedAt: null,
+      claim: { OR: [{ claimerId: userId }, { item: { ownerId: userId } }] },
+    },
+    _count: { _all: true },
+  });
+
+  const counts: Record<string, number> = {};
+
+  groups.forEach((group) => {
+    counts[group.claimId] = group._count._all;
+  });
+
+  res.status(StatusCodes.OK).json({ success: true, data: counts });
+};

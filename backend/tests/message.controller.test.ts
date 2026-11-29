@@ -10,6 +10,7 @@ const prismaMock = {
     create: jest.fn<(args: unknown) => Promise<unknown>>(),
     findMany: jest.fn<(args: unknown) => Promise<unknown>>(),
     updateMany: jest.fn<(args: unknown) => Promise<unknown>>(),
+    groupBy: jest.fn<(args: unknown) => Promise<unknown>>(),
   },
 };
 
@@ -17,7 +18,7 @@ jest.unstable_mockModule('../src/config/db.prisma.js', () => ({
   prisma: prismaMock,
 }));
 
-const { sendMessage, getMessages, markMessagesRead } =
+const { sendMessage, getMessages, getUnreadCounts, markMessagesRead } =
   await import('../src/controllers/message.controller.js');
 const { ApiError } = await import('../src/utils/apiError.js');
 const { encryptMessage, decryptMessage } =
@@ -284,6 +285,53 @@ describe('message controller', () => {
       );
 
       expect((error as InstanceType<typeof ApiError>).status).toBe(400);
+    });
+  });
+  describe('getUnreadCounts', () => {
+    test('returns the unread count of each claim as one object', async () => {
+      prismaMock.claimMessage.groupBy.mockResolvedValue([
+        { claimId: CLAIM_ID, _count: { _all: 3 } },
+        { claimId: 'other-claim', _count: { _all: 1 } },
+      ]);
+      const { req, res, status, json } = setup(CLAIMER_ID);
+
+      await getUnreadCounts(req as never, res as never);
+
+      expect(status).toHaveBeenCalledWith(200);
+      expect(json).toHaveBeenCalledWith({
+        success: true,
+        data: { [CLAIM_ID]: 3, 'other-claim': 1 },
+      });
+    });
+
+    test('only counts messages from the other person in the user claims', async () => {
+      prismaMock.claimMessage.groupBy.mockResolvedValue([]);
+      const { req, res } = setup(OWNER_ID);
+
+      await getUnreadCounts(req as never, res as never);
+
+      const query = prismaMock.claimMessage.groupBy.mock.calls[0]?.[0] as {
+        where: {
+          senderId: { not: string };
+          readAt: null;
+          claim: { OR: object[] };
+        };
+      };
+      expect(query.where.senderId).toEqual({ not: OWNER_ID });
+      expect(query.where.readAt).toBeNull();
+      expect(query.where.claim.OR).toEqual([
+        { claimerId: OWNER_ID },
+        { item: { ownerId: OWNER_ID } },
+      ]);
+    });
+
+    test('returns 401 when nobody is signed in', async () => {
+      const { req, res } = setup(undefined);
+      const error = await errorFrom(() =>
+        getUnreadCounts(req as never, res as never),
+      );
+
+      expect((error as InstanceType<typeof ApiError>).status).toBe(401);
     });
   });
 });

@@ -34,11 +34,29 @@ app.use(express.json());
 app.use(morgan('dev'));
 app.use(cookieParser());
 
+// Behind Render's proxy every request would look like it came from one address
+if (process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+}
+
+// The limits only apply in production, so working locally never hits a 429
+const skipLimit = () => process.env.NODE_ENV !== 'production';
+
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: 1000,
+  skip: skipLimit,
 });
 app.use(limiter);
+
+// Login and register get a much lower limit, they are what attackers try
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  skip: skipLimit,
+});
+app.use('/api/users/register', authLimiter);
+app.use('/api/users/logon', authLimiter);
 
 // Routes
 app.use('/api/users', userRoutes);
