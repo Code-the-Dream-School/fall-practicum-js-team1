@@ -9,7 +9,7 @@ export interface ItemCoverPhoto {
 export interface ItemPhoto {
   id: string;
   url: string;
-  altText: string;
+  altText: string | null;
   position: number;
 }
 
