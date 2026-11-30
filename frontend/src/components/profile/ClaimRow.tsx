@@ -79,6 +79,7 @@ export const ClaimRow = ({ claim, onCancel }: ClaimRowProps) => {
         }
         // the street address is only here while the claim is approved
         details={
+          claim.status === 'approved' &&
           pickup && (
             <div className="flex gap-3 px-4 py-4 sm:px-5">
               <span

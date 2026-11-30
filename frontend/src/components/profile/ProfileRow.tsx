@@ -11,7 +11,7 @@ const thumbClasses =
 type ProfileRowProps = {
   // no link means the item can not be opened
   to?: string;
-  photo: { url: string; altText: string } | null;
+  photo: { url: string; altText: string | null } | null;
   title: string;
   chips: ReactNode;
   meta: ReactNode;

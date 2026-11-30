@@ -31,7 +31,7 @@ type MessageThreadProps = {
   otherPersonName: string;
   isClosed: boolean;
   // the note sent with the request, shown first so the whole story reads in one place
-  requestNote?: { body: string; createdAt: string };
+  requestNote?: { body: string | null; createdAt: string };
 };
 
 export const MessageThread = ({
