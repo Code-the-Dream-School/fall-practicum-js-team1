@@ -352,7 +352,7 @@ Newest first. Withdrawn items are never returned. Reserved and picked up items a
 
 #### Get Item Details
 
-`GET /api/items/:id` | Access: Public
+`GET /api/items/:id` | Access: Public. A withdrawn item is only returned to its owner when signed in.
 
 **Path parameters**
 
@@ -398,9 +398,9 @@ Photos are ordered by `position`.
 
 **Errors**
 
-| Code | Meaning                                                                 |
-| ---- | ----------------------------------------------------------------------- |
-| 404  | Item not found (not a valid id, no such item, or the item is withdrawn) |
+| Code | Meaning                                                                                           |
+| ---- | ------------------------------------------------------------------------------------------------- |
+| 404  | Item not found (not a valid id, no such item, or the item is withdrawn and you are not its owner) |
 
 #### Create Item
 

@@ -311,7 +311,7 @@ export const getItemById = async (
 ): Promise<void> => {
   const itemId = req.params.id;
 
-  const result = z.string().uuid().safeParse(itemId);
+  const result = z.uuid().safeParse(itemId);
   if (!result.success) {
     throw new ApiError('Item not found', 404);
   }
@@ -358,7 +358,7 @@ export const getItemById = async (
   if (!item) {
     throw new ApiError('Item not found', 404);
   }
-  if (item.status === 'withdrawn') {
+  if (item.status === 'withdrawn' && req.user?.id !== item.owner.id) {
     throw new ApiError('Item not found', 404);
   }
 
