@@ -9,3 +9,5 @@ export const createAddressSchema = z.object({
   nickname: z.string().trim().optional(),
   isDefault: z.boolean().optional(),
 });
+
+export const updateAddressSchema = createAddressSchema.partial();
