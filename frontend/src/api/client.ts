@@ -93,6 +93,7 @@ export const registerUser = async (body: {
   name: string;
   email: string;
   password: string;
+  recaptchaToken?: string;
 }): Promise<AuthData> => {
   try {
     const resp = await axios.post('/users/register', body);

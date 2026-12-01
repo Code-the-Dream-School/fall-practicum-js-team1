@@ -66,11 +66,12 @@ To keep each endpoint short, the sections after this one only list the errors ma
 
 **Request body**
 
-| Field    | Type   | Rules                                                                                   |
-| -------- | ------ | --------------------------------------------------------------------------------------- |
-| name     | string | Required, 2 to 50 characters                                                            |
-| email    | string | Required, valid email address (saved in lowercase)                                      |
-| password | string | Required, at least 8 characters, with 1 lowercase letter, 1 capital letter and 1 number |
+| Field          | Type   | Rules                                                                                   |
+| -------------- | ------ | --------------------------------------------------------------------------------------- |
+| name           | string | Required, 2 to 50 characters                                                            |
+| email          | string | Required, valid email address (saved in lowercase)                                      |
+| password       | string | Required, at least 8 characters, with 1 lowercase letter, 1 capital letter and 1 number |
+| recaptchaToken | string | The token from the reCAPTCHA v2 box. Required when `RECAPTCHA_SECRET` is set            |
 
 **Example request**
 
@@ -103,10 +104,11 @@ The user is signed in right away. The password is never returned.
 
 **Errors**
 
-| Code | Meaning                          |
-| ---- | -------------------------------- |
-| 400  | Invalid name, email or password  |
-| 409  | That email is already registered |
+| Code | Meaning                                                              |
+| ---- | -------------------------------------------------------------------- |
+| 400  | Invalid name, email or password, or the reCAPTCHA box was not ticked |
+| 409  | That email is already registered                                     |
+| 503  | Google could not be reached to check the box                         |
 
 #### Log In User
 
