@@ -22,6 +22,8 @@ const RECAPTCHA_SITE_KEY: string | undefined = import.meta.env[
   'VITE_RECAPTCHA_SITE_KEY'
 ];
 const needsRecaptcha = Boolean(RECAPTCHA_SITE_KEY) && !USE_MOCKS;
+const recaptchaMissing =
+  import.meta.env.PROD && !USE_MOCKS && !RECAPTCHA_SITE_KEY;
 
 export default function RegisterPage() {
   const [apiError, setApiError] = useState<string | null>(null);
@@ -96,6 +98,14 @@ export default function RegisterPage() {
       }
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        {recaptchaMissing && (
+          <Alert variant="destructive" role="alert" className="rounded-xl">
+            <AlertDescription>
+              Registration is not available right now. Please try again later.
+            </AlertDescription>
+          </Alert>
+        )}
+
         {apiError && (
           <Alert variant="destructive" role="alert" className="rounded-xl">
             <AlertDescription>{apiError}</AlertDescription>
@@ -172,7 +182,7 @@ export default function RegisterPage() {
 
         <Button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || recaptchaMissing}
           className="mt-2 h-12 w-full rounded-full text-base"
         >
           {isSubmitting ? 'Creating account...' : 'Create account'}
