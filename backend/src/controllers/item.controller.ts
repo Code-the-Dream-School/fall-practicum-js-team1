@@ -313,7 +313,7 @@ export const getItemById = async (
   const itemId = req.params.id;
   const userId = req.user?.id;
 
-  const result = z.string().uuid().safeParse(itemId);
+  const result = z.uuid().safeParse(itemId);
   if (!result.success) {
     throw new ApiError('Item not found', 404);
   }
@@ -365,8 +365,8 @@ export const getItemById = async (
   if (!item) {
     throw new ApiError('Item not found', 404);
   }
-  if (item.status === 'withdrawn' && userId !== item.owner.id) {
-    throw new ApiError('You are not the owner of item', 404);
+  if (item.status === 'withdrawn' && req.user?.id !== item.owner.id) {
+    throw new ApiError('Item not found', 404);
   }
 
   const { pickupDetail, ...publicItem } = item;

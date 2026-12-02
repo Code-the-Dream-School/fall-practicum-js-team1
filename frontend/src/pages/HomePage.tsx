@@ -1,10 +1,6 @@
 import type { ComponentProps } from 'react';
 import { useSearchParams } from 'react-router';
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useQuery,
-} from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { getCategories, getItems } from '@/api/client';
 import { ActiveFilters } from '@/components/home/ActiveFilters';
 import { FilterBar } from '@/components/home/FilterBar';
@@ -94,7 +90,8 @@ export default function HomePage() {
   } = useInfiniteQuery({
     queryKey: ['items', filters],
     initialPageParam: 1,
-    placeholderData: keepPreviousData,
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
     queryFn: ({ pageParam }) =>
       getItems({
         ...filters,
@@ -105,17 +102,13 @@ export default function HomePage() {
       lastPage.pagination.hasNext ? lastPage.pagination.page + 1 : undefined,
   });
 
-  const seenIds = new Set<string>();
-
-  const items = (data?.pages.flatMap((page) => page.items) ?? []).filter(
-    (item) => {
-      if (seenIds.has(item.id)) return false;
-      seenIds.add(item.id);
-      return true;
-    },
+  const allItems = data?.pages.flatMap((page) => page.items) ?? [];
+  const items = allItems.filter(
+    (item, index) =>
+      allItems.findIndex((other) => other.id === item.id) === index,
   );
 
-  const pagination = data?.pages[0]?.pagination ?? {
+  const pagination = data?.pages[data.pages.length - 1]?.pagination ?? {
     page: 1,
     limit: PAGE_SIZE,
     total: 0,

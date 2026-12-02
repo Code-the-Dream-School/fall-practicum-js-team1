@@ -1,6 +1,5 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Toaster } from '@/components/ui/sonner';
 import {
   QueryCache,
   QueryClient,
@@ -28,6 +27,9 @@ const queryClient = new QueryClient({
   }),
   defaultOptions: {
     queries: {
+      // data counts as fresh for a minute and is not read again when the tab gets focus
+      staleTime: 60 * 1000,
+      refetchOnWindowFocus: false,
       // asking again does not help for 401, 404 and other 4xx answers, only for network and server errors
       retry: (failureCount, error) => {
         const isClientError =
@@ -48,7 +50,6 @@ createRoot(document.getElementById('root')!).render(
           <App />
         </AuthInitializer>
       </BrowserRouter>
-      <Toaster />
     </QueryClientProvider>
   </StrictMode>,
 );

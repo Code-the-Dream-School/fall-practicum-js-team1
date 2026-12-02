@@ -1,17 +1,18 @@
 import { useState } from 'react';
 import type { ComponentProps } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { Ban, ChevronRight, PackageCheck, RotateCcw } from 'lucide-react';
 import { UnreadDot } from '@/components/messages/UnreadDot';
 import { useUnreadMessages } from '@/components/messages/useUnreadMessages';
 import { AvatarStack } from '@/components/profile/AvatarStack';
 import { ConfirmButton } from '@/components/profile/ConfirmButton';
-import { ProfileRow } from '@/components/profile/ProfileRow';
+import { DetailsText, ProfileRow } from '@/components/profile/ProfileRow';
 import { RequestsDialog } from '@/components/profile/RequestsDialog';
 import type { DonationActions, ItemRequest } from '@/components/profile/types';
-import { ConditionChip } from '@/components/ui/ConditionChip';
 import type { ItemCard } from '@/components/ui/ItemCard';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { formatAgeRange } from '@/lib/formatAgeRange';
+import { conditions } from '@/lib/itemForm';
+import { cn } from '@/lib/utils';
 
 type DonationRowProps = {
   item: ComponentProps<typeof ItemCard>['item'];
@@ -52,14 +53,19 @@ export const DonationRow = ({
   actions,
 }: DonationRowProps) => {
   const [isOpen, setIsOpen] = useState(false);
-  const unreadByClaim = useUnreadMessages(
-    requests.map((request) => request.id),
+  const unreadByClaim = useUnreadMessages();
+  const hasUnread = requests.some(
+    (request) => (unreadByClaim[request.id] ?? 0) > 0,
   );
-  const hasUnread = Object.values(unreadByClaim).some((count) => count > 0);
 
   const approved = requests.find((request) => request.status === 'approved');
   const pickedUp = requests.find((request) => request.status === 'picked_up');
   const hasPending = requests.some((request) => request.status === 'pending');
+  const needsAttention =
+    hasPending && (item.status === 'available' || item.status === 'reserved');
+
+  const conditionLabel =
+    conditions.find((entry) => entry.value === item.condition)?.label ?? '';
 
   const withdrawButton = (
     <ConfirmButton
@@ -67,7 +73,8 @@ export const DonationRow = ({
       title="Withdraw this item?"
       description="Pending requests will be declined and an approved request will be cancelled. You can restore the item later from your profile."
       confirmLabel="Withdraw item"
-      className="text-destructive hover:text-destructive"
+      tone="danger"
+      icon={Ban}
       onConfirm={() => actions.onWithdraw(item.id)}
     />
   );
@@ -80,7 +87,8 @@ export const DonationRow = ({
           title="Restore this item?"
           description="It will show on the Home page again and people can request it."
           confirmLabel="Restore item"
-          variant="default"
+          tone="restore"
+          icon={RotateCcw}
           onConfirm={() => actions.onRestore(item.id)}
         />
       );
@@ -94,7 +102,8 @@ export const DonationRow = ({
             title="Mark as picked up?"
             description={`This confirms ${approved.claimer.name} collected the item. Any request still waiting will be declined.`}
             confirmLabel="Mark as picked up"
-            variant="default"
+            tone="pickup"
+            icon={PackageCheck}
             onConfirm={() => actions.onPickedUp(item.id)}
           />
           {withdrawButton}
@@ -109,13 +118,17 @@ export const DonationRow = ({
     return null;
   };
 
-  // the whole panel is the button, the negative margin and the wider width cancel the padding of the panel
-  const requestsButton = (names: string[], text: string, isBold: boolean) => (
+  const requestsButton = (
+    names: string[],
+    text: string,
+    isBold: boolean,
+    actionLabel: string,
+  ) => (
     <button
       type="button"
       onClick={() => setIsOpen(true)}
       aria-label={`Review requests for ${item.title}`}
-      className="group -m-3 flex cursor-pointer w-[calc(100%+1.5rem)] items-center gap-3 rounded-xl p-3 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:-m-4 sm:w-[calc(100%+2rem)] sm:p-4"
+      className="group flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset sm:px-5"
     >
       <AvatarStack names={names} />
       <span
@@ -124,10 +137,20 @@ export const DonationRow = ({
         {text}
       </span>
       {hasUnread && <UnreadDot className="ml-1" />}
-      <ChevronRight
-        className="ml-auto size-4 shrink-0 transition-transform group-hover:translate-x-0.5"
-        aria-hidden="true"
-      />
+      <span
+        className={cn(
+          'ml-auto inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold',
+          hasPending
+            ? 'bg-accent-blue/25 ring-1 ring-accent-blue/50'
+            : 'bg-card ring-1 ring-border',
+        )}
+      >
+        {actionLabel}
+        <ChevronRight
+          className="size-3.5 transition-transform group-hover:translate-x-0.5"
+          aria-hidden="true"
+        />
+      </span>
     </button>
   );
 
@@ -138,33 +161,37 @@ export const DonationRow = ({
     }
 
     if (requestsFailed) {
-      return <p>Could not load the requests for this item.</p>;
+      return (
+        <DetailsText>Could not load the requests for this item.</DetailsText>
+      );
     }
 
     if (requestsLoading) {
-      return <p>Loading requests…</p>;
+      return <DetailsText>Loading requests…</DetailsText>;
     }
 
     // a picked up item can still open its requests, to read the messages
     if (item.status === 'picked_up') {
       if (!pickedUp) {
-        return <p>Picked up</p>;
+        return <DetailsText>Picked up</DetailsText>;
       }
       return requestsButton(
         [pickedUp.claimer.name],
         `Picked up by ${pickedUp.claimer.name}`,
         false,
+        'View messages',
       );
     }
 
     if (requests.length === 0) {
-      return <p>No requests yet</p>;
+      return <DetailsText>No requests yet</DetailsText>;
     }
 
     return requestsButton(
       requests.map((request) => request.claimer.name),
       getSummary(requests),
       hasPending,
+      hasPending ? 'Review requests' : 'View requests',
     );
   };
 
@@ -173,15 +200,11 @@ export const DonationRow = ({
       <ProfileRow
         to={`/items/${item.id}`}
         muted={item.status === 'withdrawn'}
+        attention={needsAttention}
         photo={item.coverPhoto}
         title={item.title}
-        chips={
-          <>
-            <StatusChip kind="item" status={item.status} />
-            <ConditionChip condition={item.condition} />
-          </>
-        }
-        meta={`${formatAgeRange(item.childAgeMinMonths, item.childAgeMaxMonths)} · ${item.city}`}
+        chips={<StatusChip kind="item" status={item.status} />}
+        meta={`${conditionLabel} · ${formatAgeRange(item.childAgeMinMonths, item.childAgeMaxMonths)} · ${item.city}`}
         actions={getActions()}
         details={getDetails()}
       />

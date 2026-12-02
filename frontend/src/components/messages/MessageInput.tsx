@@ -49,7 +49,7 @@ export const MessageInput = ({
   return (
     <div>
       {/* the box is the border, so the send button sits inside the text input. It starts with one line and grows while you type */}
-      <div className="flex items-end gap-2 rounded-lg border border-input p-1.5 pl-3 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
+      <div className="flex items-end gap-2 rounded-3xl bg-card p-1.5 pl-4 ring-1 ring-border focus-within:ring-2 focus-within:ring-accent-blue/60">
         <textarea
           ref={textareaRef}
           aria-label="Message"
@@ -60,14 +60,14 @@ export const MessageInput = ({
           onKeyDown={handleKeyDown}
           placeholder="Write a message…"
           title="Enter sends, Shift+Enter adds a new line"
-          className="max-h-32 max-sm:max-h-24 min-h-9 w-full resize-none bg-transparent [scrollbar-width:none] [&::-webkit-scrollbar]:hidden py-1.5 text-base outline-none sm:text-sm"
+          className="max-h-32 max-sm:max-h-24 min-h-9 w-full resize-none bg-transparent [scrollbar-width:none] [&::-webkit-scrollbar]:hidden py-2 text-base outline-none sm:text-sm"
         />
         <Button
           type="button"
           size="icon"
           aria-label="Send message"
           title="Send message"
-          className="size-10 shrink-0 sm:size-8"
+          className="size-10 shrink-0 rounded-full bg-accent-blue text-white hover:bg-accent-blue/85 disabled:bg-muted disabled:text-muted-foreground"
           onClick={send}
           disabled={!canSend}
         >

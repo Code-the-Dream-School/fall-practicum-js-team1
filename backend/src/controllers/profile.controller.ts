@@ -116,3 +116,30 @@ export const getMyStats = async (
     },
   });
 };
+
+// Every request on the signed-in user's items, so the page does not ask item by item
+export const getMyRequests = async (
+  req: AuthenticatedRequest,
+  res: Response,
+): Promise<void> => {
+  const userId = req.user?.id;
+
+  if (!userId) {
+    throw new ApiError('Not authenticated', 401);
+  }
+
+  const requests = await prisma.claim.findMany({
+    where: { item: { ownerId: userId } },
+    orderBy: { createdAt: 'desc' },
+    select: {
+      id: true,
+      itemId: true,
+      status: true,
+      message: true,
+      createdAt: true,
+      claimer: { select: { id: true, name: true } },
+    },
+  });
+
+  res.status(200).json({ success: true, data: requests });
+};

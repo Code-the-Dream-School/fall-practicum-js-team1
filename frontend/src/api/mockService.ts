@@ -22,8 +22,10 @@ import {
   getItems,
   getMyClaims,
   getMyItems,
+  getMyRequests,
   getMyStats,
   getSignedInUser,
+  getUnreadCounts,
   getUploadSignature,
   markClaimMessagesRead,
   markNoShow,
@@ -212,6 +214,12 @@ export const setupMock = (axiosInstance: AxiosInstance) => {
     }),
   );
 
+  mock.onGet('/profile/requests').reply(
+    forSignedInUser((user) => {
+      return [OK, success(getMyRequests(user))];
+    }),
+  );
+
   mock.onGet('/profile/stats').reply(
     forSignedInUser((user) => {
       return [OK, success(getMyStats(user))];
@@ -301,6 +309,12 @@ export const setupMock = (axiosInstance: AxiosInstance) => {
 
   // messages
 
+  mock.onGet('/claims/unread-counts').reply(
+    forSignedInUser((user) => {
+      return [OK, success(getUnreadCounts(user))];
+    }),
+  );
+
   mock.onGet(/\/claims\/[^/]+\/messages$/).reply(
     forSignedInUser((user, config) => {
       const claimId = (config.url || '').split('/')[2] ?? '';
@@ -335,7 +349,10 @@ export const setupMock = (axiosInstance: AxiosInstance) => {
       return [NOT_FOUND, failure('No mock for GET ' + url)];
     }
 
-    const item = findItem(url.replace('/items/', ''));
+    const item = findItem(
+      url.replace('/items/', ''),
+      getSignedInUser() ?? undefined,
+    );
     if (!item) {
       return [NOT_FOUND, failure('Item not found')];
     }

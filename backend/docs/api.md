@@ -66,11 +66,12 @@ To keep each endpoint short, the sections after this one only list the errors ma
 
 **Request body**
 
-| Field    | Type   | Rules                                                                                   |
-| -------- | ------ | --------------------------------------------------------------------------------------- |
-| name     | string | Required, 2 to 50 characters                                                            |
-| email    | string | Required, valid email address (saved in lowercase)                                      |
-| password | string | Required, at least 8 characters, with 1 lowercase letter, 1 capital letter and 1 number |
+| Field          | Type   | Rules                                                                                   |
+| -------------- | ------ | --------------------------------------------------------------------------------------- |
+| name           | string | Required, 2 to 50 characters                                                            |
+| email          | string | Required, valid email address (saved in lowercase)                                      |
+| password       | string | Required, at least 8 characters, with 1 lowercase letter, 1 capital letter and 1 number |
+| recaptchaToken | string | The token from the reCAPTCHA v2 box. Required when `RECAPTCHA_SECRET` is set            |
 
 **Example request**
 
@@ -103,10 +104,11 @@ The user is signed in right away. The password is never returned.
 
 **Errors**
 
-| Code | Meaning                          |
-| ---- | -------------------------------- |
-| 400  | Invalid name, email or password  |
-| 409  | That email is already registered |
+| Code | Meaning                                                              |
+| ---- | -------------------------------------------------------------------- |
+| 400  | Invalid name, email or password, or the reCAPTCHA box was not ticked |
+| 409  | That email is already registered                                     |
+| 503  | Google could not be reached to check the box                         |
 
 #### Log In User
 
@@ -352,7 +354,7 @@ Newest first. Withdrawn items are never returned. Reserved and picked up items a
 
 #### Get Item Details
 
-`GET /api/items/:id` | Access: Public
+`GET /api/items/:id` | Access: Public. A withdrawn item is only returned to its owner when signed in.
 
 **Path parameters**
 
@@ -398,9 +400,9 @@ Photos are ordered by `position`.
 
 **Errors**
 
-| Code | Meaning                                                                 |
-| ---- | ----------------------------------------------------------------------- |
-| 404  | Item not found (not a valid id, no such item, or the item is withdrawn) |
+| Code | Meaning                                                                                           |
+| ---- | ------------------------------------------------------------------------------------------------- |
+| 404  | Item not found (not a valid id, no such item, or the item is withdrawn and you are not its owner) |
 
 #### Create Item
 
@@ -749,6 +751,18 @@ The item must be `reserved`. In one transaction, the approved claim becomes `pic
 | 404  | Item not found                 |
 | 409  | The item is not reserved       |
 
+### Socket Token
+
+`GET /api/users/socket-token` | Access: Signed in
+
+A key that lasts one minute, for opening the websocket when the page and the server are on different sites and the browser does not send the login cookie. Send it as `auth: { token }` when connecting. The websocket accepts either the login cookie or this key.
+
+**Success response (200 OK)**
+
+```json
+{ "success": true, "data": { "token": "eyJhbGciOi..." } }
+```
+
 ### Profile Endpoints
 
 #### Get My Items
@@ -776,6 +790,33 @@ The signed-in user's own items, newest first, in the same short shape as the ite
       "coverPhoto": {
         "url": "https://res.cloudinary.com/example/image/upload/hand-me-down/items/stroller.jpg",
         "altText": "Grey baby stroller"
+      }
+    }
+  ]
+}
+```
+
+#### Get My Requests
+
+`GET /api/profile/requests` | Access: Signed in
+
+Every request on every item the signed-in user owns, newest first. The profile page uses this one call instead of asking item by item.
+
+**Success response (200 OK)**
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+      "itemId": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "pending",
+      "message": "We would love this stroller.",
+      "createdAt": "2026-11-01T10:00:00.000Z",
+      "claimer": {
+        "id": "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+        "name": "Sam Lee"
       }
     }
   ]
@@ -975,6 +1016,23 @@ The messages of one claim, oldest first, so the thread reads from top to bottom.
 | 400  | Invalid claim ID                              |
 | 403  | The user is not the item owner or the claimer |
 | 404  | Claim not found                               |
+
+#### Get Unread Counts
+
+`GET /api/claims/unread-counts` | Access: Signed in
+
+How many unread messages the other person sent, for every claim the user is part of (as owner or claimer). Claims with no unread messages are left out. The profile page uses this one call instead of reading each conversation.
+
+**Success response (200 OK)**
+
+```json
+{
+  "success": true,
+  "data": {
+    "7c9e6679-7425-40de-944b-e07fc1f90ae7": 2
+  }
+}
+```
 
 #### Mark Messages as Read
 

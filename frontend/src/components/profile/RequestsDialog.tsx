@@ -1,7 +1,16 @@
-import { useState } from 'react';
-import { ArrowLeft, MessageCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  Ban,
+  Check,
+  CircleCheck,
+  Clock,
+  MessageCircle,
+  X,
+} from 'lucide-react';
 import { MessageThread } from '@/components/messages/MessageThread';
 import { UnreadDot } from '@/components/messages/UnreadDot';
+import { ActionButton } from '@/components/profile/ActionButton';
 import { ConfirmButton } from '@/components/profile/ConfirmButton';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,8 +21,19 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { StatusChip } from '@/components/ui/StatusChip';
-import { formatShortDate } from '@/lib/formatDate';
-import type { Decision, ItemRequest } from '@/components/profile/types';
+import { getInitials } from '@/lib/getInitials';
+import { cn } from '@/lib/utils';
+import type {
+  ClaimStatus,
+  Decision,
+  ItemRequest,
+} from '@/components/profile/types';
+
+const order: Partial<Record<ClaimStatus, number>> = {
+  approved: 0,
+  pending: 1,
+  picked_up: 2,
+};
 
 type RequestsDialogProps = {
   itemTitle: string;
@@ -26,6 +46,18 @@ type RequestsDialogProps = {
   unreadByClaim: Record<string, number>;
 };
 
+const Avatar = ({ name, className }: { name: string; className?: string }) => (
+  <span
+    aria-hidden="true"
+    className={cn(
+      'flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-blue/25 text-sm font-semibold ring-1 ring-accent-blue/40',
+      className,
+    )}
+  >
+    {getInitials(name)}
+  </span>
+);
+
 export const RequestsDialog = ({
   itemTitle,
   requests,
@@ -35,12 +67,27 @@ export const RequestsDialog = ({
   onNoShow,
   unreadByClaim,
 }: RequestsDialogProps) => {
-  // the request whose conversation is open, the dialog shows it instead of the list
-  const [messageRequestId, setMessageRequestId] = useState<string | null>(null);
-  // looked up each time, so the status stays right after an approve or decline
-  const messageRequest = requests.find(
-    (request) => request.id === messageRequestId,
+  const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 768);
+
+  useEffect(() => {
+    const handleResize = () => setIsDesktop(window.innerWidth >= 768);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const sortedRequests = [...requests].sort(
+    (a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3),
   );
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // looked up each time, so the status stays right after an approve or decline
+  const selected =
+    sortedRequests.find((request) => request.id === selectedId) ??
+    (isDesktop ? sortedRequests[0] : undefined);
+
+  const isPending = selected?.status === 'pending';
+  // the next-step bar shows only while the request is open. The list already shows the status
+  const isOpen = isPending || selected?.status === 'approved';
+  const StepIcon = isPending ? Clock : CircleCheck;
 
   const pendingCount = requests.filter(
     (request) => request.status === 'pending',
@@ -49,157 +96,203 @@ export const RequestsDialog = ({
 
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
-      setMessageRequestId(null);
+      setSelectedId(null);
     }
     onOpenChange(isOpen);
   };
 
+  const closeButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      aria-label="Close"
+      className="size-10 shrink-0 rounded-full"
+      onClick={() => handleOpenChange(false)}
+    >
+      <X />
+    </Button>
+  );
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        // no X, the conversation has a back arrow and the list has a Close button at the bottom
         showCloseButton={false}
-        // focus the dialog itself, so the first button (Decline) does not open with a focus ring
+        // focus the dialog itself, so the first button does not open with a focus ring
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           (e.currentTarget as HTMLElement).focus();
         }}
-        className={`max-h-[90vh] overflow-y-auto ${messageRequest ? 'sm:max-w-xl max-sm:top-[calc(var(--vvt,0px)+0.5rem)] max-sm:flex max-sm:h-[calc(var(--vvh,100dvh)-1rem)] max-sm:translate-y-0 max-sm:flex-col max-sm:overflow-hidden' : 'sm:max-w-lg'}`}
+        className="flex flex-col gap-0 overflow-hidden rounded-3xl p-0 sm:h-[min(42rem,88vh)] sm:max-w-4xl max-sm:top-[calc(var(--vvt,0px)+0.5rem)] max-sm:h-[calc(var(--vvh,100dvh)-1rem)] max-sm:translate-y-0"
       >
-        {messageRequest ? (
-          <>
-            <DialogHeader>
-              <div className="flex items-center gap-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  aria-label="Back to requests"
-                  title="Back to requests"
-                  className="size-11 shrink-0 sm:size-8"
-                  onClick={() => setMessageRequestId(null)}
-                >
-                  <ArrowLeft />
-                </Button>
-                <div className="min-w-0 space-y-1">
-                  <DialogTitle>
-                    Conversation with {messageRequest.claimer.name}
-                  </DialogTitle>
-                  <DialogDescription>About {itemTitle}.</DialogDescription>
-                </div>
-              </div>
-            </DialogHeader>
+        <DialogHeader
+          className={cn(
+            'flex-row items-center justify-between gap-3 border-b border-border px-5 py-4',
+            selected && 'max-md:hidden',
+          )}
+        >
+          <div className="min-w-0 space-y-0.5">
+            <DialogTitle className="truncate font-display text-lg">
+              Requests for {itemTitle}
+            </DialogTitle>
+            <DialogDescription>
+              {requests.length} {requests.length === 1 ? 'request' : 'requests'}
+              , {pendingCount} waiting for your answer.
+            </DialogDescription>
+          </div>
+          {closeButton}
+        </DialogHeader>
 
-            <MessageThread
-              claimId={messageRequest.id}
-              otherPersonName={messageRequest.claimer.name}
-              isClosed={
-                messageRequest.status !== 'pending' &&
-                messageRequest.status !== 'approved'
-              }
-            />
-          </>
-        ) : (
-          <>
-            <DialogHeader>
-              <DialogTitle>Requests for {itemTitle}</DialogTitle>
-              <DialogDescription>
-                {requests.length}{' '}
-                {requests.length === 1 ? 'request' : 'requests'}, {pendingCount}{' '}
-                waiting for your answer.
-              </DialogDescription>
-            </DialogHeader>
-
-            {/* an item can only have one approved request, the others wait in case it is cancelled */}
-            {hasApproved && (
-              <p className="rounded-lg bg-section p-3 text-sm">
-                You already approved one request. The others stay on the waiting
-                list in case it is cancelled.
-              </p>
+        <div className="flex min-h-0 flex-1">
+          <aside
+            aria-label="Requests"
+            className={cn(
+              'min-h-0 w-full shrink-0 overflow-y-auto md:w-80 md:border-r md:border-border',
+              selected ? 'hidden md:block' : 'block',
             )}
-
-            <ul className="space-y-3">
-              {requests.map((request) => {
-                const isActive =
-                  request.status === 'pending' || request.status === 'approved';
-
-                return (
-                  <li
-                    key={request.id}
-                    className="space-y-3 rounded-lg border bg-card p-4"
+          >
+            <ul className="p-2">
+              {sortedRequests.map((request) => (
+                <li key={request.id}>
+                  <button
+                    type="button"
+                    aria-current={request.id === selected?.id}
+                    onClick={() => setSelectedId(request.id)}
+                    className={cn(
+                      'flex w-full cursor-pointer items-center gap-3 rounded-2xl p-3 text-left transition-colors hover:bg-accent-blue/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                      request.id === selected?.id &&
+                        'bg-accent-blue/15 ring-1 ring-accent-blue/40',
+                    )}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-semibold">{request.claimer.name}</p>
-                      <StatusChip kind="claim" status={request.status} />
-                    </div>
-
-                    <p className="text-sm text-muted-foreground">
-                      Requested {formatShortDate(request.createdAt)}
-                    </p>
-
-                    <p className="text-sm">
-                      {request.message ? `"${request.message}"` : 'No message.'}
-                    </p>
-
-                    {/* the answers are on the left and Message is always last, on the right */}
-                    <div className="flex flex-col gap-2 *:h-11 sm:flex-row sm:flex-wrap sm:items-center sm:*:h-8">
-                      {request.status === 'pending' && (
-                        <>
-                          {!hasApproved && (
-                            <Button
-                              size="sm"
-                              onClick={() => onDecision(request.id, 'approved')}
-                            >
-                              Approve
-                            </Button>
-                          )}
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => onDecision(request.id, 'declined')}
-                          >
-                            Decline
-                          </Button>
-                        </>
-                      )}
-                      {request.status === 'approved' && (
-                        <ConfirmButton
-                          label="Mark as no-show"
-                          title="Mark as a no-show?"
-                          description={`${request.claimer.name} did not come. The item goes back to available, so you can approve someone else.`}
-                          confirmLabel="Mark as no-show"
-                          onConfirm={() => onNoShow(request.id)}
-                        />
-                      )}
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="relative sm:ml-auto"
-                        onClick={() => setMessageRequestId(request.id)}
-                      >
-                        <MessageCircle />
-                        {isActive ? 'Message' : 'View messages'}
-                        {(unreadByClaim[request.id] ?? 0) > 0 && (
-                          <UnreadDot className="absolute -top-1 -right-1" />
-                        )}
-                      </Button>
-                    </div>
-                  </li>
-                );
-              })}
+                    <Avatar name={request.claimer.name} />
+                    <span className="min-w-0 flex-1 space-y-0.5">
+                      <span className="flex items-center gap-2">
+                        <span className="truncate font-semibold">
+                          {request.claimer.name}
+                        </span>
+                        {(unreadByClaim[request.id] ?? 0) > 0 && <UnreadDot />}
+                      </span>
+                      <span className="block truncate text-sm text-muted-foreground">
+                        {request.message || 'No message'}
+                      </span>
+                    </span>
+                    <StatusChip kind="claim" status={request.status} />
+                  </button>
+                </li>
+              ))}
             </ul>
+          </aside>
 
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11 sm:h-8"
-              onClick={() => handleOpenChange(false)}
-            >
-              Close
-            </Button>
-          </>
-        )}
+          <section
+            aria-label="Conversation"
+            className={cn(
+              'min-h-0 min-w-0 flex-1 flex-col gap-3 p-4 sm:p-5',
+              selected ? 'flex' : 'hidden md:flex',
+            )}
+          >
+            {selected ? (
+              <>
+                <div className="flex items-center gap-3 md:hidden">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    aria-label="Back to requests"
+                    title="Back to requests"
+                    className="size-11 shrink-0 rounded-full"
+                    onClick={() => setSelectedId(null)}
+                  >
+                    <ArrowLeft />
+                  </Button>
+                  <Avatar name={selected.claimer.name} className="size-11" />
+                  <div className="min-w-0 flex-1 leading-tight">
+                    <p className="truncate font-display text-lg font-semibold">
+                      {selected.claimer.name}
+                    </p>
+                    <p className="truncate text-sm text-muted-foreground">
+                      {itemTitle}
+                    </p>
+                  </div>
+                  {!isOpen && (
+                    <StatusChip kind="claim" status={selected.status} />
+                  )}
+                  {closeButton}
+                </div>
+
+                {isOpen && (
+                  <div
+                    className={cn(
+                      'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-4 py-2.5 ring-1',
+                      isPending
+                        ? 'bg-accent-blue/15 ring-accent-blue/40'
+                        : 'bg-accent-sage/15 ring-accent-sage/40',
+                    )}
+                  >
+                    <StepIcon className="size-4 shrink-0" aria-hidden="true" />
+                    <p className="flex-1 text-sm font-semibold">
+                      {isPending ? 'Approve or decline' : 'Arrange the pickup'}
+                    </p>
+
+                    {isPending ? (
+                      <div className="flex gap-2">
+                        {!hasApproved && (
+                          <ActionButton
+                            tone="approve"
+                            icon={Check}
+                            onClick={() => onDecision(selected.id, 'approved')}
+                          >
+                            Approve
+                          </ActionButton>
+                        )}
+                        <ActionButton
+                          tone="danger"
+                          icon={X}
+                          onClick={() => onDecision(selected.id, 'declined')}
+                        >
+                          Decline
+                        </ActionButton>
+                      </div>
+                    ) : (
+                      <ConfirmButton
+                        label="Mark as no-show"
+                        title="Mark as a no-show?"
+                        description={`${selected.claimer.name} did not come. The item goes back to available, so you can approve someone else.`}
+                        confirmLabel="Mark as no-show"
+                        tone="danger"
+                        icon={Ban}
+                        onConfirm={() => onNoShow(selected.id)}
+                      />
+                    )}
+                  </div>
+                )}
+
+                <MessageThread
+                  key={selected.id}
+                  claimId={selected.id}
+                  otherPersonName={selected.claimer.name}
+                  isClosed={!isOpen}
+                  requestNote={{
+                    body: selected.message,
+                    createdAt: selected.createdAt,
+                  }}
+                />
+              </>
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+                <span
+                  aria-hidden="true"
+                  className="flex size-12 items-center justify-center rounded-2xl bg-accent-blue/20 text-accent-blue"
+                >
+                  <MessageCircle className="size-6" />
+                </span>
+                <p className="font-medium">Pick a request</p>
+                <p className="text-sm text-muted-foreground">
+                  Read the note, answer it and message the family here.
+                </p>
+              </div>
+            )}
+          </section>
+        </div>
       </DialogContent>
     </Dialog>
   );
