@@ -3,16 +3,17 @@ import type { AuthenticatedRequest } from '../middleware/jwtMiddleware.js';
 import { prisma } from '../config/db.prisma.js';
 import { ApiError } from '../utils/apiError.js';
 import { z } from 'zod';
+import { Prisma } from '../generated/prisma/client.js';
 import {
   createItemSchema,
   getItemSchema,
+  editItemSchema,
 } from '../validator/item.validator.js';
 import {
   getItemWithCoverPhoto,
   ItemWithPhotos,
   ItemWithCoverPhoto,
 } from '../utils/coverPhoto.js';
-
 type ItemFilterParams = {
   NOT: [
     {
@@ -306,10 +307,11 @@ export const createItem = async (
 };
 
 export const getItemById = async (
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response,
 ): Promise<void> => {
   const itemId = req.params.id;
+  const userId = req.user?.id;
 
   const result = z.string().uuid().safeParse(itemId);
   if (!result.success) {
@@ -353,17 +355,290 @@ export const getItemById = async (
           position: true,
         },
       },
+      pickupDetail: {
+        select: {
+          addressId: true,
+        },
+      },
     },
   });
   if (!item) {
     throw new ApiError('Item not found', 404);
   }
-  if (item.status === 'withdrawn') {
-    throw new ApiError('Item not found', 404);
+  if (item.status === 'withdrawn' && userId !== item.owner.id) {
+    throw new ApiError('You are not the owner of item', 404);
   }
+
+  const { pickupDetail, ...publicItem } = item;
+
+  const responseData =
+    userId === item.owner.id
+      ? {
+          ...publicItem,
+          addressId: pickupDetail?.addressId ?? null,
+        }
+      : publicItem;
 
   res.status(200).json({
     success: true,
-    data: item,
+    data: responseData,
+  });
+};
+
+export const editItem = async (
+  req: AuthenticatedRequest,
+  res: Response,
+): Promise<void> => {
+  const userId = req.user?.id;
+  const itemId = req.params.id;
+  const idResult = z.string().uuid().safeParse(itemId);
+
+  if (!idResult.success) {
+    throw new ApiError('Item not found', 404);
+  }
+
+  if (!userId) {
+    throw new ApiError('Not authenticated', 401);
+  }
+
+  const item = await prisma.item.findUnique({
+    where: {
+      id: idResult.data,
+    },
+    select: {
+      id: true,
+      ownerId: true,
+      status: true,
+    },
+  });
+
+  if (!item) {
+    throw new ApiError('Item not found', 404);
+  }
+  if (userId !== item.ownerId) {
+    throw new ApiError('You are not the owner of this item', 403);
+  }
+  if (item.status !== 'available' && item.status !== 'reserved') {
+    throw new ApiError(
+      'This item can not be edited in its current status',
+      409,
+    );
+  }
+
+  const result = editItemSchema.safeParse(req.body);
+
+  if (!result.success) {
+    throw new ApiError(
+      result.error.issues[0]?.message ?? 'Invalid item data',
+      400,
+    );
+  }
+
+  const {
+    title,
+    description,
+    category: categoryKey,
+    condition,
+    childAgeMinMonths,
+    childAgeMaxMonths,
+    photos,
+    addressId,
+  } = result.data;
+
+  const updatedItem = await prisma.$transaction(async (tx) => {
+    const existingPhotos = photos?.filter((photo) => 'id' in photo);
+
+    const currentPhotos = await tx.itemPhoto.findMany({
+      where: { itemId: item.id },
+      select: { id: true },
+    });
+
+    const currentPhotoIds = new Set(currentPhotos.map((photo) => photo.id));
+
+    const hasInvalidPhoto = existingPhotos?.some(
+      (photo) => !currentPhotoIds.has(photo.id),
+    );
+
+    if (hasInvalidPhoto) {
+      throw new ApiError('Photo does not belong to this item', 400);
+    }
+
+    const existingPhotoIds = existingPhotos?.map((photo) => photo.id) ?? [];
+
+    const photosToDelete = currentPhotos.filter(
+      (photo) => !existingPhotoIds.includes(photo.id),
+    );
+
+    if (photos !== undefined) {
+      const newPhotoData = photos.flatMap((photo, position) => {
+        if ('url' in photo) {
+          return [
+            {
+              itemId: item.id,
+              url: photo.url,
+              publicId: photo.publicId,
+              position,
+              ...(photo.altText !== undefined && {
+                altText: photo.altText,
+              }),
+            },
+          ];
+        }
+        return [];
+      });
+
+      // 1. Temporarily move existing photos
+      await tx.itemPhoto.updateMany({
+        where: {
+          itemId: item.id,
+        },
+        data: {
+          position: {
+            increment: 100,
+          },
+        },
+      });
+
+      // 2. Delete photos the user removed
+      if (photosToDelete.length > 0) {
+        await tx.itemPhoto.deleteMany({
+          where: {
+            itemId: item.id,
+            id: {
+              in: photosToDelete.map((photo) => photo.id),
+            },
+          },
+        });
+      }
+      // 3. Update positions of existing photos
+      for (const [position, photo] of photos.entries()) {
+        if ('id' in photo) {
+          await tx.itemPhoto.updateMany({
+            where: {
+              id: photo.id,
+              itemId: item.id,
+            },
+            data: {
+              position,
+            },
+          });
+        }
+      }
+      // 4. Create new photos once
+      if (newPhotoData.length > 0) {
+        await tx.itemPhoto.createMany({
+          data: newPhotoData,
+        });
+      }
+    }
+
+    const updateData: Prisma.ItemUpdateInput = {
+      ...(title !== undefined && { title }),
+      ...(description !== undefined && { description }),
+      ...(condition !== undefined && { condition }),
+      ...(childAgeMinMonths !== undefined && { childAgeMinMonths }),
+      ...(childAgeMaxMonths !== undefined && { childAgeMaxMonths }),
+    };
+
+    // 5. Update address only if addressId was provided
+    if (addressId !== undefined) {
+      // Make sure this address belongs to the signed-in owner
+      const address = await tx.address.findFirst({
+        where: {
+          id: addressId,
+          userId,
+        },
+        select: {
+          city: true,
+          state: true,
+          postalCode: true,
+        },
+      });
+
+      if (!address) {
+        throw new ApiError('Address not found', 404);
+      }
+
+      // Update the item's city, state, and postal code
+      updateData.city = address.city;
+      updateData.state = address.state;
+      updateData.postalCode = address.postalCode;
+
+      // Update or create the pickup detail record
+      await tx.itemPickupDetail.upsert({
+        where: {
+          itemId: item.id,
+        },
+        update: {
+          addressId,
+        },
+        create: {
+          itemId: item.id,
+          addressId,
+        },
+      });
+    }
+
+    if (categoryKey !== undefined) {
+      //Find the category using its key
+      const category = await tx.category.findUnique({
+        where: { key: categoryKey },
+        select: { id: true },
+      });
+
+      if (!category) {
+        throw new ApiError('Category not found', 404);
+      }
+
+      updateData.category = {
+        connect: { id: category.id },
+      };
+    }
+
+    return tx.item.update({
+      where: { id: item.id },
+      data: updateData,
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        condition: true,
+        childAgeMinMonths: true,
+        childAgeMaxMonths: true,
+        city: true,
+        state: true,
+        postalCode: true,
+        status: true,
+        createdAt: true,
+        category: {
+          select: {
+            key: true,
+            name: true,
+          },
+        },
+        owner: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+        photos: {
+          select: {
+            id: true,
+            url: true,
+            altText: true,
+            position: true,
+          },
+          orderBy: {
+            position: 'asc',
+          },
+        },
+      },
+    });
+  });
+
+  res.status(200).json({
+    success: true,
+    data: updatedItem,
   });
 };

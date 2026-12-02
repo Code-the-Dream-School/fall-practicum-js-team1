@@ -18,29 +18,37 @@ const photoSchema = z.object({
   altText: z.string().trim().max(200).optional(),
 });
 
-export const createItemSchema = z
-  .object({
-    title: z.string().trim().min(1).max(80),
-    description: z.string().trim().min(1).max(1000),
-    category: z.string().trim().min(1),
-    condition: z.enum(['new', 'like_new', 'good', 'used']),
-    childAgeMinMonths: z.number().int().min(0).max(120).optional(),
-    childAgeMaxMonths: z.number().int().min(0).max(120).optional(),
-    photos: z.array(photoSchema).min(1).max(6),
-    addressId: z.uuid(),
-    instructions: z.string().trim().min(1).max(300).optional(),
-    availability: z.string().trim().min(1).max(200).optional(),
-  })
-  .refine(
-    (data) =>
-      data.childAgeMinMonths === undefined ||
-      data.childAgeMaxMonths === undefined ||
-      data.childAgeMinMonths <= data.childAgeMaxMonths,
-    {
-      message: 'Minimum child age cannot exceed maximum child age',
-      path: ['childAgeMaxMonths'],
-    },
-  );
+const existingPhotoSchema = z.object({
+  id: z.uuid(),
+});
+
+const editPhotoSchema = z.union([photoSchema, existingPhotoSchema]);
+
+export const itemObjectSchema = z.object({
+  title: z.string().trim().min(1).max(80),
+  description: z.string().trim().min(1).max(1000),
+  category: z.string().trim().min(1),
+  condition: z.enum(['new', 'like_new', 'good', 'used']),
+  childAgeMinMonths: z.number().int().min(0).max(120).optional(),
+  childAgeMaxMonths: z.number().int().min(0).max(120).optional(),
+  photos: z.array(photoSchema).min(1).max(6),
+  addressId: z.uuid(),
+  instructions: z.string().trim().min(1).max(300).optional(),
+  availability: z.string().trim().min(1).max(200).optional(),
+});
+
+const ageRangeRefinement = (data: {
+  childAgeMinMonths?: number | undefined;
+  childAgeMaxMonths?: number | undefined;
+}) =>
+  data.childAgeMinMonths === undefined ||
+  data.childAgeMaxMonths === undefined ||
+  data.childAgeMinMonths <= data.childAgeMaxMonths;
+
+export const createItemSchema = itemObjectSchema.refine(ageRangeRefinement, {
+  message: 'Minimum child age cannot exceed maximum child age',
+  path: ['childAgeMaxMonths'],
+});
 
 export const getItemSchema = z
   .object({
@@ -63,3 +71,13 @@ export const getItemSchema = z
       path: ['ageMax'],
     },
   );
+
+export const editItemSchema = itemObjectSchema
+  .partial()
+  .extend({
+    photos: z.array(editPhotoSchema).min(1).max(6).optional(),
+  })
+  .refine(ageRangeRefinement, {
+    message: 'Minimum child age cannot exceed maximum child age',
+    path: ['childAgeMaxMonths'],
+  });
