@@ -9,10 +9,13 @@ import {
 import {
   sendMessage,
   getMessages,
+  getUnreadCounts,
   markMessagesRead,
 } from '../controllers/message.controller.js';
 
 const router = Router();
+
+router.get('/unread-counts', jwtMiddleware, asyncHandler(getUnreadCounts));
 
 router.patch('/:id', jwtMiddleware, asyncHandler(decideClaim));
 router.patch('/:id/cancel', jwtMiddleware, asyncHandler(cancelClaim));

@@ -49,11 +49,12 @@ let httpServer: HttpServer;
 let url: string;
 const opened: Socket[] = [];
 
-const open = (cookie?: string) => {
+const open = (cookie?: string, authToken?: string) => {
   const socket = connect(url, {
     transports: ['websocket'],
     forceNew: true,
     ...(cookie ? { extraHeaders: { cookie } } : {}),
+    ...(authToken ? { auth: { token: authToken } } : {}),
   });
   opened.push(socket);
   return socket;
@@ -92,6 +93,37 @@ describe('socket server', () => {
 
   test('refuses a connection with a bad token', async () => {
     await expect(connected(open('jwt=not-a-token'))).rejects.toThrow(
+      'Please sign in',
+    );
+  });
+
+  test('accepts a short-lived socket key when there is no cookie', async () => {
+    const key = jwt.sign({ id: CLAIMER_ID, purpose: 'socket' }, 'test-secret', {
+      expiresIn: 60,
+    });
+    const claimer = open(undefined, key);
+    await connected(claimer);
+
+    expect(await join(claimer, CLAIM_ID)).toEqual({ ok: true });
+  });
+
+  test('refuses the long login token sent as a socket key', async () => {
+    const loginToken = jwt.sign(
+      { id: CLAIMER_ID, csrfToken: 'c' },
+      'test-secret',
+    );
+
+    await expect(connected(open(undefined, loginToken))).rejects.toThrow(
+      'Please sign in',
+    );
+  });
+
+  test('refuses an expired socket key', async () => {
+    const old = jwt.sign({ id: CLAIMER_ID, purpose: 'socket' }, 'test-secret', {
+      expiresIn: -10,
+    });
+
+    await expect(connected(open(undefined, old))).rejects.toThrow(
       'Please sign in',
     );
   });

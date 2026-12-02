@@ -490,6 +490,25 @@ export const getMyClaims = async (status?: string): Promise<Claim[]> => {
   }
 };
 
+export const getMyRequests = async (): Promise<ItemClaim[]> => {
+  try {
+    const resp = await axios.get('/profile/requests');
+    return resp.data.data;
+  } catch (error) {
+    throw toError(error);
+  }
+};
+
+// A one-minute key for the websocket, for when the socket lives on another site than the page
+export const getSocketToken = async (): Promise<string> => {
+  try {
+    const resp = await axios.get('/users/socket-token');
+    return resp.data.data.token;
+  } catch (error) {
+    throw toError(error);
+  }
+};
+
 export const getMyStats = async (): Promise<ProfileStats> => {
   try {
     const resp = await axios.get('/profile/stats');
@@ -527,6 +546,15 @@ export const getMessages = async ({
 }: GetMessageParams): Promise<Message[]> => {
   try {
     const resp = await axios.get(`/claims/${claimId}/messages`);
+    return resp.data.data;
+  } catch (error) {
+    throw toError(error);
+  }
+};
+
+export const getUnreadCounts = async (): Promise<Record<string, number>> => {
+  try {
+    const resp = await axios.get('/claims/unread-counts');
     return resp.data.data;
   } catch (error) {
     throw toError(error);

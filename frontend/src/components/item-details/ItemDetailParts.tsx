@@ -9,7 +9,13 @@ export const photoShapeClass =
   'overflow-hidden rounded-3xl bg-muted shadow-sm ring-1 ring-border';
 
 type PageBackdropVariant =
-  'circles' | 'blocks' | 'arches' | 'hexagons' | 'leaves' | 'diamonds';
+  | 'circles'
+  | 'blocks'
+  | 'triangles'
+  | 'arches'
+  | 'hexagons'
+  | 'leaves'
+  | 'diamonds';
 
 type PageBackdropProps = {
   variant?: PageBackdropVariant;
@@ -29,6 +35,12 @@ const backdropShapes: Record<PageBackdropVariant, string[]> = {
     'absolute top-1/3 -left-28 size-52 -rotate-12 rounded-[2.5rem] bg-accent-coral/15',
     'absolute -right-20 -bottom-20 size-72 rotate-6 rounded-[3rem] bg-accent-blue/15',
     'absolute bottom-24 left-1/4 size-24 rotate-45 rounded-3xl border-[14px] border-accent-sage/20',
+  ],
+  triangles: [
+    'absolute top-16 -right-16 size-72 rotate-12 bg-accent-coral/15 rounded-triangle',
+    'absolute top-1/2 -left-20 size-64 -rotate-[18deg] bg-accent-blue/15 rounded-triangle',
+    'absolute -bottom-16 right-1/4 size-56 rotate-[200deg] bg-accent-sage/20 rounded-triangle',
+    'absolute top-24 left-1/3 hidden size-24 -rotate-12 bg-accent-sun/25 md:block rounded-triangle',
   ],
   arches: [
     'absolute top-28 right-10 hidden h-40 w-80 rounded-t-full border-[24px] border-b-0 border-accent-coral/25 md:block',

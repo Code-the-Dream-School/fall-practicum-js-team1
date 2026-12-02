@@ -108,6 +108,26 @@ export const logoff = (_req: Request, res: Response): void => {
   res.status(200).json({ success: true, message: 'Logged out' });
 };
 
+// A short-lived key for the websocket. The login cookie is not sent to a different site,
+// so the page asks for this key through the normal API and hands it to the socket.
+export const socketToken = (req: AuthenticatedRequest, res: Response): void => {
+  const userId = req.user?.id;
+  const secret = process.env.JWT_SECRET;
+
+  if (!userId) {
+    throw new ApiError('Not authenticated', 401);
+  }
+  if (!secret) {
+    throw new Error('JWT_SECRET is not set');
+  }
+
+  const token = jwt.sign({ id: userId, purpose: 'socket' }, secret, {
+    expiresIn: 60,
+  });
+
+  res.status(200).json({ success: true, data: { token } });
+};
+
 export const me = async (
   req: AuthenticatedRequest,
   res: Response,

@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { ConfirmButton } from '@/components/profile/ConfirmButton';
 
 type CancelClaimButtonProps = {
@@ -14,6 +15,8 @@ export const CancelClaimButton = ({
   return (
     <ConfirmButton
       label="Cancel request"
+      tone="danger"
+      icon={X}
       title="Cancel your request?"
       description={
         isApproved

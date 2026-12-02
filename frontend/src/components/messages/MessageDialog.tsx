@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { getInitials } from '@/lib/getInitials';
 
 type MessageDialogProps = {
   claimId: string;
@@ -33,7 +34,7 @@ export const MessageDialog = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="sm:max-w-xl max-sm:top-[calc(var(--vvt,0px)+0.5rem)] max-sm:flex max-sm:h-[calc(var(--vvh,100dvh)-1rem)] max-sm:translate-y-0 max-sm:flex-col max-sm:overflow-hidden"
+        className="flex flex-col rounded-3xl sm:h-[min(42rem,88vh)] sm:max-w-xl max-sm:top-[calc(var(--vvt,0px)+0.5rem)] max-sm:h-[calc(var(--vvh,100dvh)-1rem)] max-sm:translate-y-0 max-sm:overflow-hidden"
       >
         <DialogHeader>
           <div className="flex items-center gap-3">
@@ -44,15 +45,25 @@ export const MessageDialog = ({
                 size="icon"
                 aria-label={backLabel}
                 title={backLabel}
-                className="size-11 shrink-0 sm:size-8"
+                className="size-11 shrink-0 rounded-full sm:size-9"
                 onClick={() => onOpenChange(false)}
               >
                 <ArrowLeft />
               </Button>
             )}
-            <div className="min-w-0 space-y-1">
-              <DialogTitle>{`Conversation about ${itemTitle}`}</DialogTitle>
-              <DialogDescription>{`Messages with ${otherPersonName}.`}</DialogDescription>
+            <span
+              aria-hidden="true"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent-blue/25 font-semibold ring-2 ring-accent-blue/40"
+            >
+              {getInitials(otherPersonName)}
+            </span>
+            <div className="min-w-0 leading-tight">
+              <DialogTitle className="truncate font-display text-lg">
+                {otherPersonName}
+              </DialogTitle>
+              <DialogDescription className="truncate">
+                {`About ${itemTitle}`}
+              </DialogDescription>
             </div>
           </div>
         </DialogHeader>

@@ -258,9 +258,10 @@ export const getItems = (filters: ItemFilters = {}) => {
   };
 };
 
-export const findItem = (id: string) => {
+// a withdrawn item is hidden from everyone but its owner
+export const findItem = (id: string, viewer?: User) => {
   const item = items.find((i) => i.id === id);
-  if (!item || item.status === 'withdrawn') {
+  if (!item || (item.status === 'withdrawn' && item.ownerId !== viewer?.id)) {
     return undefined;
   }
   return makeFullItem(item);
@@ -584,6 +585,26 @@ export const createClaim = (user: User, itemId: string, message = '') => {
     itemId: claim.itemId,
     status: claim.status,
   };
+};
+
+export const getMyRequests = (user: User) => {
+  const myItemIds = items
+    .filter((item) => item.ownerId === user.id)
+    .map((item) => item.id);
+  return myItemIds.flatMap((itemId) => getItemClaims(itemId));
+};
+
+export const getUnreadCounts = (user: User) => {
+  const counts: Record<string, number> = {};
+  messages.forEach((message) => {
+    const claim = claims.find((c) => c.id === message.claimId);
+    const item = items.find((i) => i.id === claim?.itemId);
+    const isMine = claim?.claimerId === user.id || item?.ownerId === user.id;
+    if (isMine && message.senderId !== user.id && message.readAt === null) {
+      counts[message.claimId] = (counts[message.claimId] ?? 0) + 1;
+    }
+  });
+  return counts;
 };
 
 export const getItemClaims = (itemId: string) => {

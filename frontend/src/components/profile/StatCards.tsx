@@ -1,5 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { tints } from '@/lib/itemForm';
+import { cn } from '@/lib/utils';
 
 type StatCardsProps = {
   stats: { label: string; value: number; icon: LucideIcon }[];
@@ -7,38 +9,41 @@ type StatCardsProps = {
 
 const STAT_COUNT = 4;
 
-// one color for each of the four numbers, from the theme
 const accents = [
-  { bar: 'border-stat-bar-blue', tint: 'bg-stat-bar-blue/20' },
-  { bar: 'border-stat-bar-yellow', tint: 'bg-stat-bar-yellow/20' },
-  { bar: 'border-stat-bar-green', tint: 'bg-stat-bar-green/20' },
-  { bar: 'border-stat-bar-pink', tint: 'bg-stat-bar-pink/20' },
+  tints.coral,
+  tints.blue,
+  tints.sage,
+  { solid: 'bg-accent-sun' },
 ];
 
 export const StatCards = ({ stats }: StatCardsProps) => {
   return (
-    <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-border shadow-sm ring-1 ring-border md:grid-cols-4">
       {stats.map((stat, index) => (
-        <li
+        <div
           key={stat.label}
-          className={`flex items-center gap-3 rounded-2xl border-t-4 bg-card p-4 shadow-sm ${accents[index]?.bar ?? ''}`}
+          className="flex items-center gap-3 bg-card px-4 py-4 sm:px-5"
         >
           <span
-            className={`flex size-11 shrink-0 items-center justify-center rounded-full ${accents[index]?.tint ?? ''}`}
+            aria-hidden="true"
+            className={cn(
+              'flex size-11 shrink-0 items-center justify-center rounded-2xl text-white',
+              accents[index]?.solid,
+            )}
           >
-            <stat.icon className="size-5" aria-hidden="true" />
+            <stat.icon className="size-5" />
           </span>
-          <span className="flex min-w-0 flex-col-reverse">
-            <span className="text-sm leading-tight text-muted-foreground">
+          <div className="flex min-w-0 flex-col-reverse">
+            <dt className="text-sm leading-tight text-muted-foreground">
               {stat.label}
-            </span>
-            <span className="text-3xl leading-tight font-bold">
+            </dt>
+            <dd className="font-display text-3xl leading-tight font-bold">
               {stat.value}
-            </span>
-          </span>
-        </li>
+            </dd>
+          </div>
+        </div>
       ))}
-    </ul>
+    </dl>
   );
 };
 
@@ -46,7 +51,7 @@ export const StatCardsSkeleton = () => {
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-hidden="true">
       {Array.from({ length: STAT_COUNT }, (_, index) => (
-        <Skeleton key={index} className="h-24 rounded-2xl" />
+        <Skeleton key={index} className="h-20 rounded-2xl" />
       ))}
     </div>
   );
