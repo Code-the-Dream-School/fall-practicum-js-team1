@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import type { FocusEvent } from 'react';
 import { Link } from 'react-router';
+import ReCAPTCHA from 'react-google-recaptcha';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { registerUser } from '@/services/authApi';
 import { useAuthStore } from '@/store/authStore';
+import { useThemeStore } from '@/store/themeStore';
+import { USE_MOCKS } from '@/api/config';
 import {
   registerSchema,
   type RegisterFormValues,
@@ -15,8 +18,20 @@ import PasswordChecklist from '@/components/auth/PasswordChecklist';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 
+const RECAPTCHA_SITE_KEY: string | undefined = import.meta.env[
+  'VITE_RECAPTCHA_SITE_KEY'
+];
+const needsRecaptcha = Boolean(RECAPTCHA_SITE_KEY) && !USE_MOCKS;
+const recaptchaMissing =
+  import.meta.env.PROD && !USE_MOCKS && !RECAPTCHA_SITE_KEY;
+
 export default function RegisterPage() {
   const [apiError, setApiError] = useState<string | null>(null);
+  const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
+  const [recaptchaError, setRecaptchaError] = useState(false);
+  // a new key gives a fresh box, a ticked box works only once
+  const [recaptchaBox, setRecaptchaBox] = useState(0);
+  const theme = useThemeStore((state) => state.theme);
 
   const setUser = useAuthStore((state) => state.setUser);
   const setCsrfToken = useAuthStore((state) => state.setCsrfToken);
@@ -43,8 +58,13 @@ export default function RegisterPage() {
   const onSubmit = async (data: RegisterFormValues) => {
     setApiError(null);
 
+    if (needsRecaptcha && !recaptchaToken) {
+      setRecaptchaError(true);
+      return;
+    }
+
     try {
-      const result = await registerUser(data);
+      const result = await registerUser(data, recaptchaToken ?? undefined);
 
       // GuestRoute redirects once the user is saved.
       setCsrfToken(result.csrfToken);
@@ -55,6 +75,9 @@ export default function RegisterPage() {
       } else {
         setApiError('Something went wrong. Please try again.');
       }
+
+      setRecaptchaBox((count) => count + 1);
+      setRecaptchaToken(null);
     }
   };
 
@@ -75,6 +98,14 @@ export default function RegisterPage() {
       }
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        {recaptchaMissing && (
+          <Alert variant="destructive" role="alert" className="rounded-xl">
+            <AlertDescription>
+              Registration is not available right now. Please try again later.
+            </AlertDescription>
+          </Alert>
+        )}
+
         {apiError && (
           <Alert variant="destructive" role="alert" className="rounded-xl">
             <AlertDescription>{apiError}</AlertDescription>
@@ -129,9 +160,29 @@ export default function RegisterPage() {
           {...register('confirmPassword', { onBlur: validateIfFilled })}
         />
 
+        {needsRecaptcha && (
+          <div className="flex flex-col items-center gap-2">
+            <ReCAPTCHA
+              key={recaptchaBox}
+              sitekey={RECAPTCHA_SITE_KEY ?? ''}
+              theme={theme}
+              onChange={(token) => {
+                setRecaptchaToken(token);
+                setRecaptchaError(false);
+              }}
+              onExpired={() => setRecaptchaToken(null)}
+            />
+            {recaptchaError && (
+              <p role="alert" className="text-sm text-destructive">
+                Please tick the box to show you are not a robot.
+              </p>
+            )}
+          </div>
+        )}
+
         <Button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || recaptchaMissing}
           className="mt-2 h-12 w-full rounded-full text-base"
         >
           {isSubmitting ? 'Creating account...' : 'Create account'}

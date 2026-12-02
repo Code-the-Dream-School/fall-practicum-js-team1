@@ -24,12 +24,14 @@ const hasStatus = (error: unknown, status: number): boolean => {
 // Registration
 export const registerUser = async (
   data: RegisterFormValues,
+  recaptchaToken?: string,
 ): Promise<AuthResponse> => {
   try {
     return await registerUserInApi({
       name: data.name,
       email: data.email,
       password: data.password,
+      recaptchaToken,
     });
   } catch (error) {
     if (hasStatus(error, CONFLICT)) {

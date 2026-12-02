@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { Prisma } from '../generated/prisma/client.js';
 import { prisma } from '../config/db.prisma.js';
 import { ApiError } from '../utils/apiError.js';
+import { verifyRecaptcha } from '../utils/verifyRecaptcha.js';
 import { loginSchema, registerSchema } from '../validator/user.validator.js';
 
 const SALT_ROUNDS = 10;
@@ -43,6 +44,21 @@ export const register = async (req: Request, res: Response): Promise<void> => {
   }
 
   const { name, email, password } = result.data;
+
+  const { recaptchaToken } = req.body as { recaptchaToken?: unknown };
+  let isHuman: boolean;
+
+  try {
+    isHuman = await verifyRecaptcha(recaptchaToken);
+  } catch (error) {
+    console.error('reCAPTCHA check failed:', error);
+    throw new ApiError('Could not check the box right now, try again', 503);
+  }
+
+  if (!isHuman) {
+    throw new ApiError('Please confirm you are not a robot', 400);
+  }
+
   // hash the password
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
 
