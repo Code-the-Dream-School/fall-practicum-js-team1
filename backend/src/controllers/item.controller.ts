@@ -409,6 +409,8 @@ export const editItem = async (
       id: true,
       ownerId: true,
       status: true,
+      childAgeMinMonths: true,
+      childAgeMaxMonths: true,
     },
   });
 
