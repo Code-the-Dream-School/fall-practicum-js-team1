@@ -447,6 +447,16 @@ export const editItem = async (
     addressId,
   } = result.data;
 
+  const minMonths = childAgeMinMonths ?? item.childAgeMinMonths;
+  const maxMonths = childAgeMaxMonths ?? item.childAgeMaxMonths;
+
+  if (minMonths !== null && maxMonths !== null && minMonths > maxMonths) {
+    throw new ApiError(
+      'Minimum child age cannot exceed maximum child age',
+      400,
+    );
+  }
+
   const updatedItem = await prisma.$transaction(async (tx) => {
     const existingPhotos = photos?.filter((photo) => 'id' in photo);
 
