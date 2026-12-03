@@ -593,6 +593,16 @@ export const editItem = async (
       });
     }
 
+    if (instructions !== undefined || availability !== undefined) {
+      await tx.itemPickupDetail.update({
+        where: { itemId: item.id },
+        data: {
+          ...(instructions !== undefined && { instructions }),
+          ...(availability !== undefined && { availability }),
+        },
+      });
+    }
+
     if (categoryKey !== undefined) {
       //Find the category using its key
       const category = await tx.category.findUnique({
