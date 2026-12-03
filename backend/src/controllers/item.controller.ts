@@ -445,6 +445,8 @@ export const editItem = async (
     childAgeMaxMonths,
     photos,
     addressId,
+    instructions,
+    availability,
   } = result.data;
 
   const minMonths = childAgeMinMonths ?? item.childAgeMinMonths;
