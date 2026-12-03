@@ -10,4 +10,18 @@ export const createAddressSchema = z.object({
   isDefault: z.boolean().optional(),
 });
 
-export const updateAddressSchema = createAddressSchema.partial();
+export const updateAddressSchema = createAddressSchema
+  .extend({
+    id: z.string().uuid(),
+    userId: z.string().uuid(),
+  })
+  .partial()
+  .required({
+    id: true,
+    userId: true,
+  });
+
+export const deleteAddressSchema = z.object({
+  id: z.string().uuid(),
+  userId: z.string().uuid(),
+});

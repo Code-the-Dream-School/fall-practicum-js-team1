@@ -1,5 +1,4 @@
 import type { Response } from 'express';
-import { z } from 'zod';
 import { AuthenticatedRequest } from '../middleware/jwtMiddleware.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { prisma } from '../config/db.prisma.js';
@@ -7,6 +6,7 @@ import { ApiError } from '../utils/apiError.js';
 import {
   createAddressSchema,
   updateAddressSchema,
+  deleteAddressSchema,
 } from '../validator/address.validator.js';
 
 const addressTransaction = async <T>(
@@ -41,8 +41,6 @@ export const getAddresses = async (
     where: { userId },
     orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
   });
-  console.log('Addresses found:', addresses.length);
-  console.log('Addresses:', addresses);
 
   res.status(200).json({
     success: true,
@@ -72,7 +70,7 @@ export const createAddress = async (
   const { line1, line2, city, state, postalCode, nickname, isDefault } =
     result.data;
 
-  const address = await addressTransaction(async (tx) => {
+  const address = await prisma.$transaction(async (tx) => {
     const existingCount = await tx.address.count({
       where: { userId },
     });
@@ -121,20 +119,40 @@ export const updateAddress = async (
     throw new ApiError('Not authenticated', 401);
   }
 
-  const addressId = req.params.id;
-
-  if (
-    typeof addressId !== 'string' ||
-    !z.string().uuid().safeParse(addressId).success
-  ) {
-    throw new ApiError('Address not found', 404);
+  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+    throw new ApiError('Invalid address data', 400);
   }
+
+  const result = updateAddressSchema.safeParse({
+    ...req.body,
+    id: req.params.id,
+    userId,
+  });
+
+  if (!result.success) {
+    throw new ApiError(
+      result.error.issues[0]?.message ?? 'Invalid address data',
+      400,
+    );
+  }
+
+  const {
+    id: addressId,
+    userId: validatedUserId,
+    line1,
+    line2,
+    city,
+    state,
+    postalCode,
+    nickname,
+    isDefault,
+  } = result.data;
 
   const address = await addressTransaction(async (tx) => {
     const existingAddress = await tx.address.findFirst({
       where: {
         id: addressId,
-        userId,
+        userId: validatedUserId,
       },
     });
 
@@ -142,22 +160,33 @@ export const updateAddress = async (
       throw new ApiError('Address not found', 404);
     }
 
-    const result = updateAddressSchema.safeParse(req.body);
+    const changesLocation =
+      line1 !== undefined ||
+      line2 !== undefined ||
+      city !== undefined ||
+      state !== undefined ||
+      postalCode !== undefined;
 
-    if (!result.success) {
-      throw new ApiError(
-        result.error.issues[0]?.message ?? 'Invalid address data',
-        400,
-      );
+    if (changesLocation) {
+      const reservedCount = await tx.itemPickupDetail.count({
+        where: {
+          addressId: existingAddress.id,
+          item: { status: 'reserved' },
+        },
+      });
+
+      if (reservedCount > 0) {
+        throw new ApiError(
+          'This address cannot be changed while an item using it is reserved',
+          409,
+        );
+      }
     }
-
-    const { line1, line2, city, state, postalCode, nickname, isDefault } =
-      result.data;
 
     if (isDefault === true) {
       await tx.address.updateMany({
         where: {
-          userId,
+          userId: validatedUserId,
           isDefault: true,
           id: { not: existingAddress.id },
         },
@@ -170,7 +199,7 @@ export const updateAddress = async (
     return tx.address.update({
       where: {
         id: existingAddress.id,
-        userId,
+        userId: validatedUserId,
       },
       data: {
         ...(line1 !== undefined && { line1 }),
@@ -200,21 +229,26 @@ export const deleteAddress = async (
     throw new ApiError('Not authenticated', 401);
   }
 
-  const addressId = req.params.id;
+  const result = deleteAddressSchema.safeParse({
+    id: req.params.id,
+    userId,
+  });
 
-  if (
-    typeof addressId !== 'string' ||
-    !z.string().uuid().safeParse(addressId).success
-  ) {
-    throw new ApiError('Address not found', 404);
+  if (!result.success) {
+    throw new ApiError(
+      result.error.issues[0]?.message ?? 'Invalid address data',
+      400,
+    );
   }
+
+  const { id: addressId, userId: validatedUserId } = result.data;
 
   try {
     await addressTransaction(async (tx) => {
       const existingAddress = await tx.address.findFirst({
         where: {
           id: addressId,
-          userId,
+          userId: validatedUserId,
         },
       });
 
@@ -222,43 +256,71 @@ export const deleteAddress = async (
         throw new ApiError('Address not found', 404);
       }
 
-      const itemCount = await tx.itemPickupDetail.count({
+      const activeItemCount = await tx.itemPickupDetail.count({
         where: {
           addressId: existingAddress.id,
+          item: { status: { in: ['available', 'reserved'] } },
         },
       });
 
-      if (itemCount > 0) {
+      if (activeItemCount > 0) {
         throw new ApiError(
-          'Cannot delete an address that is used by an item',
+          'Cannot delete an address that is used by an active item',
           409,
         );
+      }
+
+      const oldestOtherAddress = await tx.address.findFirst({
+        where: {
+          userId: validatedUserId,
+          id: { not: existingAddress.id },
+        },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      });
+
+      const finishedItemCount = await tx.itemPickupDetail.count({
+        where: {
+          addressId: existingAddress.id,
+          item: { status: { in: ['withdrawn', 'picked_up'] } },
+        },
+      });
+
+      if (finishedItemCount > 0) {
+        if (!oldestOtherAddress) {
+          throw new ApiError(
+            'Add another address before deleting this one',
+            409,
+          );
+        }
+
+        await tx.itemPickupDetail.updateMany({
+          where: {
+            addressId: existingAddress.id,
+            item: { status: { in: ['withdrawn', 'picked_up'] } },
+          },
+          data: {
+            addressId: oldestOtherAddress.id,
+          },
+        });
       }
 
       await tx.address.delete({
         where: {
           id: existingAddress.id,
-          userId,
+          userId: validatedUserId,
         },
       });
 
-      if (existingAddress.isDefault) {
-        const oldestAddress = await tx.address.findFirst({
-          where: { userId },
-          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      if (existingAddress.isDefault && oldestOtherAddress) {
+        await tx.address.update({
+          where: {
+            id: oldestOtherAddress.id,
+            userId: validatedUserId,
+          },
+          data: {
+            isDefault: true,
+          },
         });
-
-        if (oldestAddress) {
-          await tx.address.update({
-            where: {
-              id: oldestAddress.id,
-              userId,
-            },
-            data: {
-              isDefault: true,
-            },
-          });
-        }
       }
     });
   } catch (error) {
