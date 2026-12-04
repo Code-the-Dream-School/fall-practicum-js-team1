@@ -536,6 +536,7 @@ export const editItem = async (
 
       // 2. Delete photos the user removed
       if (photosToDelete.length > 0) {
+        removedPublicIds.push(...photosToDelete.map((photo) => photo.publicId));
         await tx.itemPhoto.deleteMany({
           where: {
             itemId: item.id,
