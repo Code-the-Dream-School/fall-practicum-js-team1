@@ -78,6 +78,8 @@ export const getItemSchema = z
 export const editItemSchema = itemObjectSchema
   .partial()
   .extend({
+    childAgeMinMonths: z.number().int().min(0).max(120).nullable().optional(),
+    childAgeMaxMonths: z.number().int().min(0).max(120).nullable().optional(),
     photos: z
       .array(editPhotoSchema)
       .min(1)
