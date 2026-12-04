@@ -449,6 +449,7 @@ export const editItem = async (
     instructions,
     availability,
   } = result.data;
+  const removedPublicIds: string[] = [];
 
   const minMonths = childAgeMinMonths ?? item.childAgeMinMonths;
   const maxMonths = childAgeMaxMonths ?? item.childAgeMaxMonths;
