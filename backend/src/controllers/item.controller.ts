@@ -3,6 +3,7 @@ import type { AuthenticatedRequest } from '../middleware/jwtMiddleware.js';
 import { prisma } from '../config/db.prisma.js';
 import { ApiError } from '../utils/apiError.js';
 import { z } from 'zod';
+import { v2 as cloudinary } from 'cloudinary';
 import { Prisma } from '../generated/prisma/client.js';
 import {
   createItemSchema,
