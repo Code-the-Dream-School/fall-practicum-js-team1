@@ -22,7 +22,10 @@ const existingPhotoSchema = z.object({
   id: z.uuid(),
 });
 
-const editPhotoSchema = z.union([photoSchema, existingPhotoSchema]);
+const editPhotoSchema = z.union([
+  existingPhotoSchema.strict(),
+  photoSchema.strict(),
+]);
 
 export const itemObjectSchema = z.object({
   title: z.string().trim().min(1).max(80),
