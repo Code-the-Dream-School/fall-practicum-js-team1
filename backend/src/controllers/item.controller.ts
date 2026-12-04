@@ -485,7 +485,7 @@ export const editItem = async (
 
     const currentPhotos = await tx.itemPhoto.findMany({
       where: { itemId: item.id },
-      select: { id: true },
+      select: { id: true, publicId: true },
     });
 
     const currentPhotoIds = new Set(currentPhotos.map((photo) => photo.id));
