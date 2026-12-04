@@ -78,7 +78,20 @@ export const getItemSchema = z
 export const editItemSchema = itemObjectSchema
   .partial()
   .extend({
-    photos: z.array(editPhotoSchema).min(1).max(6).optional(),
+    photos: z
+      .array(editPhotoSchema)
+      .min(1)
+      .max(6)
+      .refine(
+        (photos) => {
+          const ids = photos.flatMap((photo) =>
+            'id' in photo ? [photo.id] : [],
+          );
+          return new Set(ids).size === ids.length;
+        },
+        { message: 'Each photo can only be listed once' },
+      )
+      .optional(),
   })
   .refine(ageRangeRefinement, {
     message: 'Minimum child age cannot exceed maximum child age',
