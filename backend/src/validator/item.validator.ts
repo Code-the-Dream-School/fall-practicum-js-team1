@@ -41,11 +41,11 @@ export const itemObjectSchema = z.object({
 });
 
 const ageRangeRefinement = (data: {
-  childAgeMinMonths?: number | undefined;
-  childAgeMaxMonths?: number | undefined;
+  childAgeMinMonths?: number | null | undefined;
+  childAgeMaxMonths?: number | null | undefined;
 }) =>
-  data.childAgeMinMonths === undefined ||
-  data.childAgeMaxMonths === undefined ||
+  data.childAgeMinMonths == null ||
+  data.childAgeMaxMonths == null ||
   data.childAgeMinMonths <= data.childAgeMaxMonths;
 
 export const createItemSchema = itemObjectSchema.refine(ageRangeRefinement, {
