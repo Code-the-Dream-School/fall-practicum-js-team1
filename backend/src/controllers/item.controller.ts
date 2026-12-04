@@ -460,6 +460,25 @@ export const editItem = async (
   }
 
   const updatedItem = await prisma.$transaction(async (tx) => {
+    const latest = await tx.item.findUnique({
+      where: { id: item.id },
+      select: { status: true },
+    });
+
+    if (latest?.status !== 'available' && latest?.status !== 'reserved') {
+      throw new ApiError(
+        'This item can not be edited in its current status',
+        409,
+      );
+    }
+
+    if (addressId !== undefined && latest.status === 'reserved') {
+      throw new ApiError(
+        'The pickup address can not be changed while the item is reserved',
+        409,
+      );
+    }
+
     const existingPhotos = photos?.filter((photo) => 'id' in photo);
 
     const currentPhotos = await tx.itemPhoto.findMany({
