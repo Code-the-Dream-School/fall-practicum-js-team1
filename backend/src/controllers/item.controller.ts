@@ -451,8 +451,14 @@ export const editItem = async (
   } = result.data;
   const removedPublicIds: string[] = [];
 
-  const minMonths = childAgeMinMonths ?? item.childAgeMinMonths;
-  const maxMonths = childAgeMaxMonths ?? item.childAgeMaxMonths;
+  const minMonths =
+    childAgeMinMonths !== undefined
+      ? childAgeMinMonths
+      : item.childAgeMinMonths;
+  const maxMonths =
+    childAgeMaxMonths !== undefined
+      ? childAgeMaxMonths
+      : item.childAgeMaxMonths;
 
   if (minMonths !== null && maxMonths !== null && minMonths > maxMonths) {
     throw new ApiError(
