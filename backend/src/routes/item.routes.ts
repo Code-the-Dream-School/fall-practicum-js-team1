@@ -5,6 +5,7 @@ import {
   createItem,
   getItems,
   getItemById,
+  editItem,
 } from '../controllers/item.controller.js';
 import { createClaim } from '../controllers/claim.controller.js';
 import { getItemClaims } from '../controllers/claimList.controller.js';
@@ -24,5 +25,6 @@ router.get('/:id/claims', jwtMiddleware, asyncHandler(getItemClaims));
 router.patch('/:id/picked-up', jwtMiddleware, asyncHandler(markItemPickedUp));
 router.patch('/:id/withdraw', jwtMiddleware, asyncHandler(withdrawItem));
 router.patch('/:id/restore', jwtMiddleware, asyncHandler(restoreItem));
+router.patch('/:id', jwtMiddleware, asyncHandler(editItem));
 
 export default router;
